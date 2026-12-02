@@ -1,7 +1,7 @@
 // Demandes de devis (mariage) et de réservation (séances) : réception depuis le formulaire, suivi dans la vue photographe
 import { json, erreur, lireJSON, idAleatoire, J, egalTempsConstant } from './util.js';
 import { envoyerEmail } from './emails.js';
-import { texteFormules, FORMULES_MARIAGE } from './formules.js';
+import { texteFormules, FORMULES_MARIAGE, formuleDepuisChamps } from './formules.js';
 import { jetonDemande, lienChoix, lienFormules } from './choix.js';
 
 export const STATUTS_DEMANDE = ['nouvelle', 'devis', 'relancee', 'reservee', 'livree', 'perdue'];
@@ -89,7 +89,7 @@ export async function recevoirDemande(env, req) {
     try {
       const jeton = await jetonDemande(env, id), choix = {};
       for (const f of FORMULES_MARIAGE) choix[f.id] = lienChoix(env, jeton, f.id);
-      await envoyerEmail(env, { a: d.email, photo: '/assets/email/formules.jpg', ...texteFormules(env, d, choix, lienFormules(env, jeton)) });
+      await envoyerEmail(env, { a: d.email, photo: '/assets/email/formules.jpg', ...texteFormules(env, d, choix, lienFormules(env, jeton), formuleDepuisChamps(d.champs)) });
     }
     catch (e) { console.log('E-mail des formules non envoyé', e); }
   }

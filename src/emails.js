@@ -71,7 +71,7 @@ function analyser(texte) {
 function texteBrut(texte, etapes, formules = null) {
   if (!etapes && !formules) return texte;
   const liste = etapes ? etapes.map((e, i) => `${i + 1}. ${e.titre} : ${e.texte}`).join('\n\n')
-    : formules.map((f) => `${f.nom} (${f.moment}) : ${f.prix}\n${f.lignes.join(' · ')}`).join('\n\n') + '\n\n' + NOTE_FORMULES;
+    : formules.map((f) => `${f.nom}${f.choisie ? ' (votre choix)' : ''} – ${f.moment} : ${f.prix}\n${f.lignes.join(' · ')}`).join('\n\n') + '\n\n' + NOTE_FORMULES;
   const i = texte.lastIndexOf('\n\n');
   return i > 0 ? texte.slice(0, i) + '\n\n' + liste + texte.slice(i) : texte + '\n\n' + liste;
 }
@@ -149,12 +149,13 @@ function gabarit(env, { objet, texte, bouton, coll, etapes = null, formules = nu
   const blocFormules = formules && formules.length ? formules.map((f) => tableP(`<tr>
 <td width="96" style="width:96px;padding:14px 0 14px 14px;vertical-align:top">${ouvre(f, `<img src="${img(`${base}/assets/email/formule-${f.id}.jpg`, 'f-' + f.id, 'formule-' + f.id + '.jpg')}" width="96" alt="${esc(f.nom)}" style="display:block;width:96px;height:120px;border:0;border-radius:10px;object-fit:cover">`)}</td>
 <td style="padding:14px 16px 14px 16px;vertical-align:top;font-family:${TEXTE}">
+${f.choisie ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 8px"><tr><td bgcolor="${C.sauge}" style="background-color:${C.sauge};border-radius:999px;padding:4px 11px;font-family:${TEXTE};font-size:12px;font-weight:600;color:${C.fond};white-space:nowrap"><span style="color:${C.fond}">✓ Votre choix</span></td></tr></table>` : ''}
 ${ouvre(f, `<div style="font-family:${TITRE};font-weight:700;font-size:20px;line-height:1.15;color:${C.encre}">${esc(f.nom)}</div>`)}
 <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:${C.gris};padding-top:3px">${esc(f.moment)}</div>
 <div style="font-family:${TITRE};font-weight:700;font-size:18px;color:${C.encre};padding-top:6px">${esc(f.prix)}</div>
 <div style="font-size:14px;line-height:1.5;color:${C.gris};padding-top:6px">${f.lignes.map(esc).join('<br>')}</div>
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:12px"><tr>${lienF(f) ? `<td bgcolor="${C.encre}" style="background-color:${C.encre};border-radius:999px;padding:9px 16px"><a href="${esc(lienF(f))}" style="font-family:${TEXTE};font-size:14px;font-weight:600;color:${C.fond};text-decoration:none;display:block;white-space:nowrap"><span style="color:${C.fond}">Voir la formule en photos</span></a></td><td width="14" style="width:14px"></td>` : ''}${f.choix ? `<td style="padding:9px 0"><a href="${esc(f.choix)}" style="font-family:${TEXTE};font-size:14px;font-weight:600;color:${C.sauge};text-decoration:none;white-space:nowrap">Choisir cette formule →</a></td>` : ''}</tr></table>
-</td></tr>`, `background:${C.carte};border:1px solid ${C.ligne};border-radius:16px`)).join('<div style="height:12px;line-height:12px;font-size:0">&nbsp;</div>')
+</td></tr>`, `background:${C.carte};border:${f.choisie ? `2px solid ${C.sauge}` : `1px solid ${C.ligne}`};border-radius:16px`)).join('<div style="height:12px;line-height:12px;font-size:0">&nbsp;</div>')
     + `<p style="margin:14px 2px 0;font-family:${TEXTE};font-size:13px;line-height:1.55;color:${C.pale}">${esc(NOTE_FORMULES)}</p>` : '';
 
   const btn = bouton ? tableP(`<tr><td style="padding:0 8px 0 24px;vertical-align:middle"><a href="${esc(bouton.url)}" style="font-family:${TEXTE};font-weight:600;font-size:16px;color:${C.fond};text-decoration:none;display:block"><span style="color:${C.fond}">${esc(bouton.texte)}</span></a></td>
