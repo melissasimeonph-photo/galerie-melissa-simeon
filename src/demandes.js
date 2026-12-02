@@ -1,6 +1,8 @@
 // Demandes de devis (mariage) et de réservation (séances) : réception depuis le formulaire, suivi dans la vue photographe
 import { json, erreur, lireJSON, idAleatoire, J, egalTempsConstant } from './util.js';
 import { envoyerEmail } from './emails.js';
+import { texteFormules, FORMULES_MARIAGE } from './formules.js';
+import { lienChoix } from './choix.js';
 
 export const STATUTS_DEMANDE = ['nouvelle', 'devis', 'relancee', 'reservee', 'livree', 'perdue'];
 // Demandes non abouties effacées après 18 mois (RGPD)
@@ -81,6 +83,16 @@ export async function recevoirDemande(env, req) {
   const dbl = await env.DB.prepare('SELECT id FROM demandes WHERE email=? AND COALESCE(date_txt,\'\')=? AND recu>?').bind(d.email, d.dateTxt, Date.now() - 10 * 60e3).first();
   if (dbl) return json({ ok: true, id: dbl.id, doublon: true });
   const id = await inserer(env, d, 'formulaire');
+  // Mariage : le prospect reçoit tout de suite un e-mail de remerciement avec les formules.
+  // Un échec d'envoi n'empêche jamais l'enregistrement de la demande.
+  if (d.type === 'mariage' && d.email) {
+    try {
+      const choix = {};
+      for (const f of FORMULES_MARIAGE) choix[f.id] = await lienChoix(env, id, f.id);
+      await envoyerEmail(env, { a: d.email, photo: '/assets/email/formules.jpg', ...texteFormules(env, d, choix) });
+    }
+    catch (e) { console.log('E-mail des formules non envoyé', e); }
+  }
   return json({ ok: true, id });
 }
 

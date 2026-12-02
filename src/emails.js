@@ -1,8 +1,9 @@
 // E-mails envoyés par Resend (https://resend.com). Sans clé (en local), ils sont seulement journalisés.
 import { esc, dateFr, estEvenement, sansMentionCode } from './util.js';
 import { collectionParId } from './db.js';
+import { NOTE_FORMULES } from './formules.js';
 
-export async function envoyerEmail(env, { collectionId = null, a, objet, texte, bouton = null, etapes = null, programmeA = null, vignettes = null }) {
+export async function envoyerEmail(env, { collectionId = null, a, objet, texte, bouton = null, etapes = null, programmeA = null, vignettes = null, formules = null, lien = null, photo = null }) {
   const destinataires = (Array.isArray(a) ? a : [a]).filter(Boolean);
   if (!destinataires.length) return { ok: false, raison: 'aucun destinataire' };
   const coll = collectionId ? await collectionParId(env, collectionId).catch(() => null) : null;
@@ -14,13 +15,13 @@ export async function envoyerEmail(env, { collectionId = null, a, objet, texte, 
   if (env.RESEND_API_KEY) {
     // Le design avec photo est réservé aux e-mails des clients ; tes notifications restent sobres
     const pieces = [];
-    const html = pourMoi ? gabaritSobre(objet, texte, bouton, vignettes) : gabarit(env, { objet, texte, bouton, coll, etapes }, pieces);
+    const html = pourMoi ? gabaritSobre(objet, texte, bouton, vignettes) : gabarit(env, { objet, texte, bouton, coll, etapes, formules, formulesLien: lien, photo }, pieces);
     const r = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { authorization: 'Bearer ' + String(env.RESEND_API_KEY).replace(/\s+/g, ''), 'content-type': 'application/json' },
       body: JSON.stringify({
         from: env.EXPEDITEUR, to: destinataires, reply_to: env.REPONSE_A, subject: objet,
-        text: texteBrut(texte, etapes) + (bouton ? '\n\n' + bouton.url : ''), html, ...(pieces.length ? { attachments: pieces } : {}),
+        text: texteBrut(texte, etapes, formules) + (bouton ? '\n\n' + bouton.url : ''), html, ...(pieces.length ? { attachments: pieces } : {}),
         ...(programmeA ? { scheduled_at: new Date(programmeA).toISOString() } : {}),
       }),
     });
@@ -40,7 +41,7 @@ export async function envoyerEmail(env, { collectionId = null, a, objet, texte, 
 
 /* ---------- Mise en page, sur le modèle des e-mails du questionnaire mariage ---------- */
 // Mêmes couleurs que les e-mails du questionnaire mariage
-const C = { fond: '#F4EFE9', carte: '#FBF8F4', ligne: '#E2D8CB', encre: '#2A2016', gris: '#6B5C48', pale: '#9A8B77' };
+const C = { fond: '#F4EFE9', carte: '#FBF8F4', ligne: '#E2D8CB', encre: '#2A2016', gris: '#6B5C48', pale: '#9A8B77', sauge: '#5E7F70' };
 const TITRE = "'Bricolage Grotesque','Avenir Next','Helvetica Neue',Helvetica,Arial,sans-serif";
 const TEXTE = "'Hanken Grotesk','Helvetica Neue',Helvetica,Arial,sans-serif";
 const ligneT = (contenu, pad = '0 0 16px') => `<tr><td style="padding:${pad}">${contenu}</td></tr>`;
@@ -67,9 +68,10 @@ function analyser(texte) {
 }
 
 // Version texte : les étapes s'insèrent avant la signature
-function texteBrut(texte, etapes) {
-  if (!etapes) return texte;
-  const liste = etapes.map((e, i) => `${i + 1}. ${e.titre} : ${e.texte}`).join('\n\n');
+function texteBrut(texte, etapes, formules = null) {
+  if (!etapes && !formules) return texte;
+  const liste = etapes ? etapes.map((e, i) => `${i + 1}. ${e.titre} : ${e.texte}`).join('\n\n')
+    : formules.map((f) => `${f.nom} (${f.moment}) : ${f.prix}\n${f.lignes.join(' · ')}`).join('\n\n') + '\n\n' + NOTE_FORMULES;
   const i = texte.lastIndexOf('\n\n');
   return i > 0 ? texte.slice(0, i) + '\n\n' + liste + texte.slice(i) : texte + '\n\n' + liste;
 }
@@ -96,7 +98,7 @@ function gabaritSobre(objet, texte, bouton, vignettes = null) {
 <h1 style="margin:0 0 16px;font-family:${TITRE};font-weight:400;font-size:24px">${esc(objet)}</h1>${paras}${btn}${grille ? '<div style="height:18px"></div>' + grille : ''}${lr}</div></body></html>`;
 }
 
-function gabarit(env, { objet, texte, bouton, coll, etapes = null }, pieces = null) {
+function gabarit(env, { objet, texte, bouton, coll, etapes = null, formules = null, formulesLien = null, photo: photoFixe = null }, pieces = null) {
   const { paras, infos, signature } = analyser(texte);
   // Avec « pieces », chaque image est jointe à l'e-mail et affichée sans téléchargement (cid:)
   const img = (url, id, nom) => { if (!pieces) return url; pieces.push({ path: url, filename: nom, content_id: id }); return 'cid:' + id; };
@@ -107,7 +109,8 @@ function gabarit(env, { objet, texte, bouton, coll, etapes = null }, pieces = nu
   // Séance en cours de sélection : photo floutée ; mariage ou séance livrée : photo nette
   const flou = seance && g.phase !== 'livraison';
   const v = flou ? g.banniereFlou : g.banniere;
-  const banniere = coll && v ? `${base}/img/${coll.slug}/${flou ? 'email-flou' : 'email'}?v=${v}` : null;
+  // Sans galerie (ex. : réponse à une demande de devis), une photo fixe du site peut servir de bannière
+  const banniere = coll && v ? `${base}/img/${coll.slug}/${flou ? 'email-flou' : 'email'}?v=${v}` : (photoFixe ? `${base}${photoFixe}` : null);
 
   const entete = `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
 <td style="vertical-align:middle;padding-right:10px"><img src="${img(`${base}/assets/email/logo.png`, 'logo', 'logo.png')}" width="30" alt="" style="display:block;width:30px;height:auto;border:0"></td>
@@ -132,6 +135,22 @@ function gabarit(env, { objet, texte, bouton, coll, etapes = null }, pieces = nu
     + `<td style="padding:15px 0 16px 14px;${i ? `border-top:1px solid ${C.ligne};` : ''}vertical-align:top;font-family:${TEXTE}"><div style="font-size:16px;font-weight:600;color:${C.encre};margin-bottom:4px">${esc(e.titre)}</div><div style="font-size:15px;line-height:1.55;color:${C.gris}">${esc(e.texte)}</div></td></tr>`).join(''))}</td></tr>`,
     `background:${C.carte};border:1px solid ${C.ligne};border-radius:18px`) : '';
 
+  // Formules mariage : une carte par formule (vignette, nom, moment, prix, contenu), chacune cliquable vers sa formule en photos
+  // Lien principal : choisir la formule (page de confirmation) ; à défaut, la formule en photos
+  const lienF = (f) => (formulesLien ? `${formulesLien}#${f.id}` : null);
+  const lienP = (f) => f.choix || lienF(f);
+  const ouvre = (f, contenu, style = '') => (lienP(f) ? `<a href="${esc(lienP(f))}" style="text-decoration:none;color:inherit;${style}">${contenu}</a>` : contenu);
+  const blocFormules = formules && formules.length ? formules.map((f) => tableP(`<tr>
+<td width="96" style="width:96px;padding:14px 0 14px 14px;vertical-align:top">${ouvre(f, `<img src="${img(`${base}/assets/email/formule-${f.id}.jpg`, 'f-' + f.id, 'formule-' + f.id + '.jpg')}" width="96" alt="${esc(f.nom)}" style="display:block;width:96px;height:120px;border:0;border-radius:10px;object-fit:cover">`)}</td>
+<td style="padding:14px 16px 14px 16px;vertical-align:top;font-family:${TEXTE}">
+${ouvre(f, `<div style="font-family:${TITRE};font-weight:700;font-size:20px;line-height:1.15;color:${C.encre}">${esc(f.nom)}</div>`)}
+<div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:${C.gris};padding-top:3px">${esc(f.moment)}</div>
+<div style="font-family:${TITRE};font-weight:700;font-size:18px;color:${C.encre};padding-top:6px">${esc(f.prix)}</div>
+<div style="font-size:14px;line-height:1.5;color:${C.gris};padding-top:6px">${f.lignes.map(esc).join('<br>')}</div>
+<div style="padding-top:12px">${f.choix ? `<a href="${esc(f.choix)}" style="display:inline-block;background:${C.encre};color:${C.fond};font-size:14px;font-weight:600;text-decoration:none;padding:9px 16px;border-radius:999px;margin:0 12px 6px 0">Choisir cette formule</a>` : ''}${lienF(f) ? `<a href="${esc(lienF(f))}" style="display:inline-block;font-size:14px;font-weight:600;color:${C.sauge};text-decoration:none;padding:9px 0">Voir en photos →</a>` : ''}</div>
+</td></tr>`, `background:${C.carte};border:1px solid ${C.ligne};border-radius:16px`)).join('<div style="height:12px;line-height:12px;font-size:0">&nbsp;</div>')
+    + `<p style="margin:14px 2px 0;font-family:${TEXTE};font-size:13px;line-height:1.55;color:${C.pale}">${esc(NOTE_FORMULES)}</p>` : '';
+
   const btn = bouton ? tableP(`<tr><td style="padding:0 8px 0 24px;vertical-align:middle"><a href="${esc(bouton.url)}" style="font-family:${TEXTE};font-weight:600;font-size:16px;color:${C.fond};text-decoration:none;display:block">${esc(bouton.texte)}</a></td>
 <td width="52" style="width:52px;padding:0;vertical-align:middle"><a href="${esc(bouton.url)}"><img src="${img(`${base}/assets/email/fleche.png`, 'fleche', 'fleche.png')}" width="52" alt="" style="display:block;width:52px;height:52px;border:0;border-radius:0 999px 999px 0"></a></td></tr>`,
     `background:${C.encre};border-radius:999px`) : '';
@@ -146,6 +165,7 @@ ${tableP(`<tr><td align="center" style="padding:28px 16px 40px">${tableP(
     (photo ? ligneT(photo, '0 0 30px') : '') +
     ligneT(titre, '0 0 18px') +
     (corps ? ligneT(corps, '0 0 10px') : '') +
+    (blocFormules ? ligneT(blocFormules, '0 0 22px') : '') +
     (blocEtapes ? ligneT(blocEtapes, '0 0 22px') : '') +
     (carte ? ligneT(carte, '0 0 22px') : '') +
     (btn ? ligneT(btn, '0 0 28px') : '') +
