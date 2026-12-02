@@ -28,7 +28,7 @@ export function texteFormules(env, d, choix = {}, pageFormules = null) {
   const quand = d.dateTxt ? ` pour votre mariage du ${d.dateTxt}` : ' pour votre mariage';
   return {
     objet: 'Merci pour votre demande',
-    texte: `Bonjour${prenoms ? ' ' + prenoms : ''},\n\nMerci pour votre demande de devis${quand}. Je la lis avec attention et je reviens vers vous très vite avec une proposition personnalisée.\n\nEn attendant, voici mes formules mariage. Choisissez celle qui vous correspond : je préparerai votre devis sur cette base. Vous pourrez toujours en changer.\n\nÀ très vite,\nMélissa`,
+    texte: `Bonjour${prenoms ? ' ' + prenoms : ''},\n\nMerci pour votre demande de devis${quand}. Je la lis avec attention et avant de revenir vers vous, voici mes formules mariage. Choisissez celle qui vous correspond : je préparerai votre devis sur cette base. Vous pourrez toujours en changer.\n\nÀ très vite,\nMélissa`,
     formules: FORMULES_MARIAGE.map((f) => ({ ...f, choix: choix[f.id] || null })),
     lien: pageFormules,
     bouton: pageFormules ? { texte: 'Voir toutes les formules en photos', url: pageFormules } : null,
