@@ -3,7 +3,7 @@ import { esc, dateFr, estEvenement, sansMentionCode } from './util.js';
 import { collectionParId } from './db.js';
 import { NOTE_FORMULES } from './formules.js';
 
-export async function envoyerEmail(env, { collectionId = null, a, objet, texte, bouton = null, etapes = null, programmeA = null, vignettes = null, formules = null, lien = null, photo = null }) {
+export async function envoyerEmail(env, { collectionId = null, a, objet, texte, bouton = null, etapes = null, programmeA = null, vignettes = null, formules = null, lien = null, photo = null, repondreA = null }) {
   const destinataires = (Array.isArray(a) ? a : [a]).filter(Boolean);
   if (!destinataires.length) return { ok: false, raison: 'aucun destinataire' };
   const coll = collectionId ? await collectionParId(env, collectionId).catch(() => null) : null;
@@ -20,7 +20,7 @@ export async function envoyerEmail(env, { collectionId = null, a, objet, texte, 
       method: 'POST',
       headers: { authorization: 'Bearer ' + String(env.RESEND_API_KEY).replace(/\s+/g, ''), 'content-type': 'application/json' },
       body: JSON.stringify({
-        from: env.EXPEDITEUR, to: destinataires, reply_to: env.REPONSE_A, subject: objet,
+        from: env.EXPEDITEUR, to: destinataires, reply_to: repondreA || env.REPONSE_A, subject: objet,
         text: texteBrut(texte, etapes, formules) + (bouton ? '\n\n' + bouton.url : ''), html, ...(pieces.length ? { attachments: pieces } : {}),
         ...(programmeA ? { scheduled_at: new Date(programmeA).toISOString() } : {}),
       }),

@@ -92,8 +92,35 @@ export async function recevoirDemande(env, req) {
       await envoyerEmail(env, { a: d.email, photo: '/assets/email/formules.jpg', ...texteFormules(env, d, choix, lienFormules(env, jeton), formuleDepuisChamps(d.champs)) });
     }
     catch (e) { console.log('E-mail des formules non envoyé', e); }
+    // Et Mélissa est prévenue, avec la formule choisie bien en vue
+    await envoyerEmail(env, { a: env.ADMIN_EMAIL, repondreA: d.email, ...texteNouvelleDemande(env, d) })
+      .catch((e) => console.log('Notification de demande non envoyée', e));
   }
   return json({ ok: true, id });
+}
+
+// Notification à Mélissa pour une nouvelle demande de devis mariage : formule en tête, puis l'essentiel, puis toutes les réponses
+export function texteNouvelleDemande(env, d) {
+  const f = formuleDepuisChamps(d.champs);
+  const brute = champ(d.champs, /^formule choisie$/i);
+  const qui = d.conjoint && !String(d.nom || '').toLowerCase().includes(String(d.conjoint).toLowerCase()) ? `${d.nom} et ${d.conjoint}` : (d.nom || d.email);
+  const formule = f ? `Formule choisie : ${brute || f.nom}` : brute ? `Formule : ${brute.charAt(0).toLowerCase() + brute.slice(1)}` : 'Formule : pas encore choisie';
+  const essentiel = [
+    ['Mariage', champ(d.champs, /^la date/i) || d.dateTxt],
+    ['Cérémonie(s)', champ(d.champs, /cérémonie\(s\)/i)],
+    ['Lieux', d.lieu],
+    ['Invités', champ(d.champs, /invités/i)],
+    ['Jusqu’à', champ(d.champs, /jusqu'à quel moment/i)],
+    ['Budget', d.budget],
+    ['Contact', [d.email, d.tel, champ(d.champs, /préférez-vous échanger/i) && `préfère : ${champ(d.champs, /préférez-vous échanger/i)}`].filter(Boolean).join(' · ')],
+  ].filter((x) => x[1]).map((x) => `${x[0]} : ${x[1]}`).join('\n');
+  const reponses = (d.champs || []).filter((c) => !/^(formule choisie|consentement)$/i.test(c.label)).map((c) => `• ${c.label}\n${c.valeur}`).join('\n\n');
+  const prenom = d.prenom || String(d.nom || '').split(/\s+/)[0] || '';
+  return {
+    objet: `Nouvelle demande : ${qui}${d.dateTxt ? ` (mariage le ${d.dateTxt})` : ''}${f ? ` · ${f.nom}` : ''}`,
+    texte: `${formule}\n\n${essentiel}\n\nToutes ses réponses :\n\n${reponses}\n\nRépondez directement à cet e-mail pour écrire à ${prenom || 'ce couple'}. Le couple a déjà reçu l’e-mail de remerciement avec les formules.`,
+    bouton: { texte: 'Ouvrir mes demandes', url: `https://${env.DOMAINE}/admin/#demandes` },
+  };
 }
 
 // Vue photographe : /admin/api/demandes[/id[/action]]
