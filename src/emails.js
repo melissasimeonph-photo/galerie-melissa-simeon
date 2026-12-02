@@ -98,6 +98,12 @@ function gabaritSobre(objet, texte, bouton, vignettes = null) {
 <h1 style="margin:0 0 16px;font-family:${TITRE};font-weight:400;font-size:24px">${esc(objet)}</h1>${paras}${btn}${grille ? '<div style="height:18px"></div>' + grille : ''}${lr}</div></body></html>`;
 }
 
+
+// Les fonds (cartes, boutons) sont aussi donnés en attribut bgcolor : certaines messageries retirent le CSS de fond
+function avecBgcolor(html) {
+  return html.replace(/<(table|td)([^>]*?) style="background:(#[0-9A-Fa-f]{6})/g, '<$1$2 bgcolor="$3" style="background-color:$3');
+}
+
 function gabarit(env, { objet, texte, bouton, coll, etapes = null, formules = null, formulesLien = null, photo: photoFixe = null }, pieces = null) {
   const { paras, infos, signature } = analyser(texte);
   // Avec « pieces », chaque image est jointe à l'e-mail et affichée sans téléchargement (cid:)
@@ -147,17 +153,17 @@ ${ouvre(f, `<div style="font-family:${TITRE};font-weight:700;font-size:20px;line
 <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:${C.gris};padding-top:3px">${esc(f.moment)}</div>
 <div style="font-family:${TITRE};font-weight:700;font-size:18px;color:${C.encre};padding-top:6px">${esc(f.prix)}</div>
 <div style="font-size:14px;line-height:1.5;color:${C.gris};padding-top:6px">${f.lignes.map(esc).join('<br>')}</div>
-<div style="padding-top:12px">${f.choix ? `<a href="${esc(f.choix)}" style="display:inline-block;background:${C.encre};color:${C.fond};font-size:14px;font-weight:600;text-decoration:none;padding:9px 16px;border-radius:999px;margin:0 12px 6px 0">Choisir cette formule</a>` : ''}${lienF(f) ? `<a href="${esc(lienF(f))}" style="display:inline-block;font-size:14px;font-weight:600;color:${C.sauge};text-decoration:none;padding:9px 0">Voir en photos →</a>` : ''}</div>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:12px"><tr>${f.choix ? `<td bgcolor="${C.encre}" style="background-color:${C.encre};border-radius:999px;padding:9px 16px"><a href="${esc(f.choix)}" style="font-family:${TEXTE};font-size:14px;font-weight:600;color:${C.fond};text-decoration:none;display:block;white-space:nowrap"><span style="color:${C.fond}">Choisir cette formule</span></a></td><td width="14" style="width:14px"></td>` : ''}${lienF(f) ? `<td style="padding:9px 0"><a href="${esc(lienF(f))}" style="font-family:${TEXTE};font-size:14px;font-weight:600;color:${C.sauge};text-decoration:none;white-space:nowrap">Voir en photos →</a></td>` : ''}</tr></table>
 </td></tr>`, `background:${C.carte};border:1px solid ${C.ligne};border-radius:16px`)).join('<div style="height:12px;line-height:12px;font-size:0">&nbsp;</div>')
     + `<p style="margin:14px 2px 0;font-family:${TEXTE};font-size:13px;line-height:1.55;color:${C.pale}">${esc(NOTE_FORMULES)}</p>` : '';
 
-  const btn = bouton ? tableP(`<tr><td style="padding:0 8px 0 24px;vertical-align:middle"><a href="${esc(bouton.url)}" style="font-family:${TEXTE};font-weight:600;font-size:16px;color:${C.fond};text-decoration:none;display:block">${esc(bouton.texte)}</a></td>
+  const btn = bouton ? tableP(`<tr><td style="padding:0 8px 0 24px;vertical-align:middle"><a href="${esc(bouton.url)}" style="font-family:${TEXTE};font-weight:600;font-size:16px;color:${C.fond};text-decoration:none;display:block"><span style="color:${C.fond}">${esc(bouton.texte)}</span></a></td>
 <td width="52" style="width:52px;padding:0;vertical-align:middle"><a href="${esc(bouton.url)}"><img src="${img(`${base}/assets/email/fleche.png`, 'fleche', 'fleche.png')}" width="52" alt="" style="display:block;width:52px;height:52px;border:0;border-radius:0 999px 999px 0"></a></td></tr>`,
     `background:${C.encre};border-radius:999px`) : '';
 
   const sign = signature ? `<p style="margin:0;font-family:${TEXTE};font-size:16px;line-height:1.5;color:${C.encre}">${esc(signature).replace(/\n\s*Mélissa\s*$/, '<br><strong>Mélissa</strong>').replace(/\n/g, '<br>')}</p>` : '';
 
-  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><style>:root{color-scheme:light only;supported-color-schemes:light only}</style>
+  return avecBgcolor(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><style>:root{color-scheme:light only;supported-color-schemes:light only}</style>
 <link href="https://${env.DOMAINE}/assets/polices.css" rel="stylesheet"></head>
 <body style="margin:0;padding:0;background:${C.fond}"><div style="display:none;max-height:0;overflow:hidden;color:${C.fond}">${esc(paras[1] || paras[0] || objet)}</div>
 ${tableP(`<tr><td align="center" style="padding:28px 16px 40px">${tableP(
@@ -172,7 +178,7 @@ ${tableP(`<tr><td align="center" style="padding:28px 16px 40px">${tableP(
     (sign ? ligneT(sign, '0') : '') +
     ligneT(`<p style="margin:0;padding-top:26px;border-top:1px solid ${C.ligne};font-family:${TEXTE};font-size:13px;line-height:1.5;color:${C.pale}">Mélissa Siméon, ${seance || evt ? 'photographe' : 'photographe de mariage'} en Martinique · <a href="https://www.instagram.com/melissasimeon.ph/" style="color:${C.gris}">@melissasimeon.ph</a></p>`, '32px 0 0'),
     'max-width:560px')}</td></tr>`, `background:${C.fond}`)}
-</body></html>`;
+</body></html>`);
 }
 
 // Salutation : prénoms pour un mariage ou une séance, simple « Bonjour, » pour un événement (client professionnel)
