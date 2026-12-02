@@ -142,9 +142,9 @@ function gabarit(env, { objet, texte, bouton, coll, etapes = null, formules = nu
     `background:${C.carte};border:1px solid ${C.ligne};border-radius:18px`) : '';
 
   // Formules mariage : une carte par formule (vignette, nom, moment, prix, contenu), chacune cliquable vers sa formule en photos
-  // Lien principal : choisir la formule (page de confirmation) ; à défaut, la formule en photos
+  // Lien principal : la formule en photos (le choix se fait de préférence depuis la page détail) ; à défaut, le choix direct
   const lienF = (f) => (formulesLien ? `${formulesLien}#${f.id}` : null);
-  const lienP = (f) => f.choix || lienF(f);
+  const lienP = (f) => lienF(f) || f.choix;
   const ouvre = (f, contenu, style = '') => (lienP(f) ? `<a href="${esc(lienP(f))}" style="text-decoration:none;color:inherit;${style}">${contenu}</a>` : contenu);
   const blocFormules = formules && formules.length ? formules.map((f) => tableP(`<tr>
 <td width="96" style="width:96px;padding:14px 0 14px 14px;vertical-align:top">${ouvre(f, `<img src="${img(`${base}/assets/email/formule-${f.id}.jpg`, 'f-' + f.id, 'formule-' + f.id + '.jpg')}" width="96" alt="${esc(f.nom)}" style="display:block;width:96px;height:120px;border:0;border-radius:10px;object-fit:cover">`)}</td>
@@ -153,7 +153,7 @@ ${ouvre(f, `<div style="font-family:${TITRE};font-weight:700;font-size:20px;line
 <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:${C.gris};padding-top:3px">${esc(f.moment)}</div>
 <div style="font-family:${TITRE};font-weight:700;font-size:18px;color:${C.encre};padding-top:6px">${esc(f.prix)}</div>
 <div style="font-size:14px;line-height:1.5;color:${C.gris};padding-top:6px">${f.lignes.map(esc).join('<br>')}</div>
-<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:12px"><tr>${f.choix ? `<td bgcolor="${C.encre}" style="background-color:${C.encre};border-radius:999px;padding:9px 16px"><a href="${esc(f.choix)}" style="font-family:${TEXTE};font-size:14px;font-weight:600;color:${C.fond};text-decoration:none;display:block;white-space:nowrap"><span style="color:${C.fond}">Choisir cette formule</span></a></td><td width="14" style="width:14px"></td>` : ''}${lienF(f) ? `<td style="padding:9px 0"><a href="${esc(lienF(f))}" style="font-family:${TEXTE};font-size:14px;font-weight:600;color:${C.sauge};text-decoration:none;white-space:nowrap">Voir en photos →</a></td>` : ''}</tr></table>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:12px"><tr>${lienF(f) ? `<td bgcolor="${C.encre}" style="background-color:${C.encre};border-radius:999px;padding:9px 16px"><a href="${esc(lienF(f))}" style="font-family:${TEXTE};font-size:14px;font-weight:600;color:${C.fond};text-decoration:none;display:block;white-space:nowrap"><span style="color:${C.fond}">Voir la formule en photos</span></a></td><td width="14" style="width:14px"></td>` : ''}${f.choix ? `<td style="padding:9px 0"><a href="${esc(f.choix)}" style="font-family:${TEXTE};font-size:14px;font-weight:600;color:${C.sauge};text-decoration:none;white-space:nowrap">Choisir cette formule →</a></td>` : ''}</tr></table>
 </td></tr>`, `background:${C.carte};border:1px solid ${C.ligne};border-radius:16px`)).join('<div style="height:12px;line-height:12px;font-size:0">&nbsp;</div>')
     + `<p style="margin:14px 2px 0;font-family:${TEXTE};font-size:13px;line-height:1.55;color:${C.pale}">${esc(NOTE_FORMULES)}</p>` : '';
 
