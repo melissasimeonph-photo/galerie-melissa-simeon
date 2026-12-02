@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Formules mariage · Mélissa Siméon</title>
+<meta name="description" content="Les formules photo mariage de Mélissa Siméon, photographe de mariage en Martinique, à découvrir en photos.">
+<meta property="og:title" content="Formules mariage · Mélissa Siméon">
+<meta property="og:image" content="/assets/email/formules.jpg">
+<link rel="stylesheet" href="/assets/polices.css">
+<style>
+/* Remise à zéro de base (page autonome) */
+body{margin:0}img{max-width:100%}[hidden]{display:none!important}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+/* Layout: a portfolio price list — three formula selectors, then one formula at a time as a photo stage + filmstrip beside its inclusions. Single light look, taken from Mélissa's quote-form brand. */
+:root {
+  color-scheme: light;
+  --bg: #F4EFE9;
+  --paper: #FBF8F4;
+  --ink: #3E3020;
+  --brown: #5C4729;
+  --muted: #7A6A55;
+  --sage: #95B3A4;
+  --sage-deep: #5E7F70;
+  --line: #DCCFBF;
+  --display: "Bricolage Grotesque", "Hanken Grotesk", system-ui, sans-serif;
+  --body: "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.55; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+
+header.top { padding-block: 28px 8px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 12px; color: var(--brown); }
+.brand img { width: 34px; height: 31px; }
+.brand b { font-family: var(--display); font-weight: 700; font-size: 17px; letter-spacing: .3px; }
+.brand span { display: block; font-size: 13px; color: var(--muted); letter-spacing: .4px; }
+.top a.devis { font-weight: 600; font-size: 14px; color: var(--brown); text-decoration: none; border-bottom: 1.5px solid var(--sage); padding-bottom: 2px; }
+
+.hero { padding-block: 40px 28px; display: grid; gap: 14px; }
+.eyebrow { font-size: 13px; letter-spacing: 2.4px; text-transform: uppercase; color: var(--sage-deep); font-weight: 600; }
+h1 { margin: 0; font-family: var(--display); font-weight: 700; color: var(--brown); font-size: clamp(36px, 6vw, 68px); line-height: 1.02; letter-spacing: -1px; text-wrap: balance; max-width: 16ch; }
+h1 em { font-style: normal; color: var(--sage-deep); }
+.hero p { margin: 0; max-width: 58ch; color: var(--muted); font-size: 17px; }
+
+/* Formula selectors */
+.picker { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; padding-block: 18px 30px; }
+.pick { all: unset; cursor: pointer; display: grid; grid-template-columns: 72px minmax(0,1fr); gap: 14px; align-items: center; padding: 12px; border-radius: 16px; background: transparent; border: 1.5px solid var(--line); transition: background .25s, border-color .25s, transform .25s; }
+.pick:hover { border-color: var(--brown); }
+.pick:focus-visible { outline: 3px solid var(--sage); outline-offset: 3px; }
+.pick[aria-selected="true"] { background: var(--paper); border-color: var(--brown); box-shadow: 0 10px 30px -18px rgba(62,48,32,.45); }
+.pick img { width: 72px; height: 90px; object-fit: cover; border-radius: 10px; }
+.pick .n { font-family: var(--display); font-weight: 700; font-size: 21px; color: var(--brown); line-height: 1.1; }
+.pick .s { font-size: 13px; letter-spacing: 1.6px; text-transform: uppercase; color: var(--muted); margin-top: 3px; }
+.pick .p { font-family: var(--display); font-weight: 500; font-size: 20px; color: var(--ink); margin-top: 6px; font-variant-numeric: tabular-nums; }
+
+/* Formula panel */
+.panel { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 40px; align-items: start; padding-bottom: 56px; }
+.stage { position: relative; aspect-ratio: 4 / 5; max-width: 100%; border-radius: 22px; overflow: hidden; background: var(--line); cursor: zoom-in; }
+.stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity .45s ease; }
+.stage img.out { opacity: 0; }
+.stage .cap { position: absolute; left: 14px; bottom: 14px; right: 14px; display: flex; justify-content: space-between; align-items: end; gap: 10px; pointer-events: none; }
+.stage .cap span { background: rgba(251,248,244,.92); color: var(--brown); font-weight: 600; font-size: 14px; padding: 7px 12px; border-radius: 999px; }
+.stage .cap .count { font-variant-numeric: tabular-nums; font-weight: 500; }
+.nav { position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(251,248,244,.9); color: var(--brown); display: grid; place-items: center; cursor: pointer; }
+.nav:focus-visible { outline: 3px solid var(--sage); }
+.nav.prev { left: 12px; } .nav.next { right: 12px; }
+.strip { display: flex; gap: 8px; overflow-x: auto; padding: 12px 2px 6px; scroll-snap-type: x mandatory; scrollbar-width: thin; }
+.strip button { all: unset; flex: 0 0 68px; height: 86px; border-radius: 10px; overflow: hidden; cursor: pointer; scroll-snap-align: start; opacity: .55; outline-offset: 2px; transition: opacity .2s; }
+.strip button img { width: 100%; height: 100%; object-fit: cover; }
+.strip button[aria-current="true"] { opacity: 1; outline: 2px solid var(--brown); }
+.strip button:hover { opacity: .9; }
+.strip button:focus-visible { outline: 3px solid var(--sage); }
+
+.detail { display: grid; gap: 22px; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 20px); }
+.detail .kicker { font-size: 13px; letter-spacing: 2.4px; text-transform: uppercase; color: var(--sage-deep); font-weight: 600; }
+.detail h2 { margin: 4px 0 0; font-family: var(--display); font-weight: 700; color: var(--brown); font-size: clamp(36px, 4.4vw, 52px); line-height: 1; letter-spacing: -.5px; }
+.detail .tr { color: var(--muted); font-style: italic; margin-top: 6px; }
+.detail .pitch { margin: 0; font-size: 17px; max-width: 46ch; }
+.facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.facts div { background: var(--paper); border-radius: 14px; padding: 12px 14px; }
+.facts b { display: block; font-family: var(--display); font-weight: 700; font-size: 22px; color: var(--brown); font-variant-numeric: tabular-nums; line-height: 1.1; }
+.facts span { font-size: 13px; color: var(--muted); }
+ul.inc { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
+ul.inc li { display: grid; grid-template-columns: 20px minmax(0,1fr); gap: 10px; align-items: start; }
+ul.inc li svg { margin-top: 4px; color: var(--sage-deep); }
+.price { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; border-top: 1.5px solid var(--line); padding-top: 18px; }
+.price .amt { font-family: var(--display); font-weight: 700; font-size: clamp(48px, 5.4vw, 68px); line-height: 1; color: var(--brown); font-variant-numeric: tabular-nums; }
+.price .ttc { font-size: 14px; color: var(--muted); }
+.cta { display: inline-flex; align-items: center; gap: 10px; justify-self: start; background: var(--brown); color: var(--paper); text-decoration: none; font-weight: 600; padding: 15px 22px; border-radius: 999px; transition: background .2s; }
+.cta:hover { background: var(--ink); }
+.cta:focus-visible { outline: 3px solid var(--sage); outline-offset: 3px; }
+
+/* Extras */
+.extras { border-top: 1.5px solid var(--line); padding-block: 40px 20px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 32px; }
+.extras h3 { margin: 0; font-family: var(--display); font-weight: 700; color: var(--brown); font-size: 28px; }
+.extras p { margin: 8px 0 0; color: var(--muted); max-width: 40ch; }
+.opts { display: grid; gap: 0; }
+.opts div { display: flex; justify-content: space-between; gap: 16px; padding-block: 12px; border-bottom: 1px solid var(--line); }
+.opts div:last-child { border-bottom: 0; }
+.opts b { font-weight: 600; color: var(--brown); white-space: nowrap; font-variant-numeric: tabular-nums; }
+footer { padding-block: 26px 44px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; color: var(--muted); font-size: 14px; }
+footer strong { color: var(--brown); }
+
+/* Lightbox */
+.lb { position: fixed; inset: 0; z-index: 50; background: rgba(30,23,15,.94); display: grid; place-items: center; padding: max(20px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(20px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); }
+.lb img { max-width: 100%; max-height: 86vh; object-fit: contain; border-radius: 6px; }
+.lb p { color: #EDE4D8; margin: 12px 0 0; text-align: center; font-size: 14px; }
+.lb .x { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 14px); right: max(14px, env(safe-area-inset-right, 0px)); }
+.lb .nav { background: rgba(251,248,244,.15); color: #F4EFE9; }
+.lb .nav.prev { left: max(12px, env(safe-area-inset-left, 0px)); } .lb .nav.next { right: max(12px, env(safe-area-inset-right, 0px)); }
+.lb .x.nav { top: calc(env(safe-area-inset-top, 0px) + 14px); transform: none; }
+
+@media (max-width: 860px) {
+  .picker { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .panel { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+  .detail { position: static; }
+  .extras { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+}
+@media (max-width: 640px) {
+  .picker { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .pick { grid-template-columns: 56px minmax(0,1fr); }
+  .pick img { width: 56px; height: 70px; }
+  .facts b { font-size: 19px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <img src="/assets/formules/logo.png" alt="">
+      <div><b>Mélissa Siméon</b><span>Photographe mariage · Martinique</span></div>
+    </div>
+    <a class="devis" href="https://melissasimeon-devis-mariage.netlify.app" target="_blank" rel="noopener">Demander un devis</a>
+  </header>
+
+  <section class="hero">
+    <div class="eyebrow">Formules photo mariage</div>
+    <h1>Quatre façons de raconter <em>votre</em> jour.</h1>
+    <p>Choisissez une formule pour voir ce qu'elle couvre, en photos. Toutes les images sont issues de mariages que j'ai photographiés en Martinique.</p>
+  </section>
+
+  <nav class="picker" role="tablist" aria-label="Formules" id="picker"></nav>
+
+  <section class="panel" id="panel" role="tabpanel">
+    <div>
+      <div class="stage" id="stage" role="button" tabindex="0" aria-label="Agrandir la photo">
+        <img id="stageImg" src="/assets/formules/c597.jpg" alt="">
+        <div class="cap"><span id="capText"></span><span class="count" id="capCount"></span></div>
+        <button class="nav prev" id="prev" aria-label="Photo précédente"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button class="nav next" id="next" aria-label="Photo suivante"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+      <div class="strip" id="strip" aria-label="Photos de la formule"></div>
+    </div>
+
+    <div class="detail">
+      <div>
+        <div class="kicker" id="dKicker"></div>
+        <h2 id="dName"></h2>
+        <div class="tr" id="dTr"></div>
+      </div>
+      <p class="pitch" id="dPitch"></p>
+      <div class="facts" id="dFacts"></div>
+      <ul class="inc" id="dInc"></ul>
+      <div class="price"><span class="amt" id="dPrice"></span><span class="ttc">TTC · déplacements en Martinique inclus</span></div>
+      <a class="cta" id="dCta" href="https://melissasimeon-devis-mariage.netlify.app"><span id="dCtaTxt">Demander un devis pour cette formule</span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+    </div>
+  </section>
+
+  <section class="extras">
+    <div>
+      <h3>À ajouter si besoin</h3>
+      <p>Chaque formule s'ajuste à votre journée. Toutes les photos exploitables de votre journée sont retouchées et livrées dans une galerie privée en ligne, en haute définition.</p>
+    </div>
+    <div class="opts">
+      <div><span>Heure supplémentaire sur place</span><b>150 € / h</b></div>
+      <div><span>Album photo 30×30, 20 pages (inclus dans la formule Prestige)</span><b>dès 150 €</b></div>
+      <div><span>Livraison express en 2 semaines</span><b>162,75 €</b></div>
+      <div><span>After movie avec mon vidéaste partenaire</span><b>sur devis</b></div>
+      <div><span>Mariage en Guadeloupe ou à Saint-Martin</span><b>sur devis</b></div>
+    </div>
+  </section>
+
+  <footer>
+    <span><strong>@melissasimeon.ph</strong> · melissasimeon.ph@gmail.com</span>
+    <span>Tarifs TTC, TVA 8,5 % incluse</span>
+  </footer>
+</div>
+
+<div class="lb" id="lb" hidden role="dialog" aria-modal="true" aria-label="Photo agrandie">
+  <button class="nav x" id="lbClose" aria-label="Fermer"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <button class="nav prev" id="lbPrev" aria-label="Photo précédente"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <figure style="margin:0; display:grid; justify-items:center"><img id="lbImg" src="/assets/formules/c597.jpg" alt=""><p id="lbCap"></p></figure>
+  <button class="nav next" id="lbNext" aria-label="Photo suivante"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+</div>
+
+<script>
+const F = [
+  { id: "civile", name: "Civile", tr: "", kicker: "Mairie", price: "dès 500 €", cover: "l96",
+    pitch: "Pour un mariage civil seul : la cérémonie à la mairie, la sortie et un moment à deux, sans vin d'honneur ni réception.",
+    facts: [["2–3 h", "de présence"], ["Galerie", "complète, retouchée"], ["4 sem.", "de livraison"]],
+    inc: ["Arrivée des mariés et des invités à la mairie", "Cérémonie civile : lecture, consentements, alliances, signatures", "Sortie des mariés et félicitations", "Photos de groupe, sans limite de groupes", "Séance couple de 20 à 30 minutes à proximité", "Teaser de 10 photos sous 72 h", "Galerie privée HD pendant 3 mois"],
+    photos: [["l105","Juste après le oui"],["l109","Les alliances"],["c456","Un moment à deux"],["l96","La sortie des mariés"],["a404","Séance couple"],["a400","Main dans la main"]] },
+  { id: "essentielle", name: "Essentielle", tr: "", kicker: "Cérémonie", price: "dès 1 000 €", cover: "c406",
+    pitch: "Pour un mariage civil ou une cérémonie laïque intime : l'essentiel du jour, sans la soirée.",
+    facts: [["4 h", "de présence"], ["Galerie", "complète, retouchée"], ["6 sem.", "de livraison"]],
+    inc: ["Arrivée des invités et des mariés", "Cérémonie civile ou laïque : consentements, alliances, signatures", "Sortie des mariés et félicitations", "Photos de groupe, sans limite de groupes", "Séance couple de 20 à 30 minutes", "Vin d'honneur ou cocktail", "Teaser de 10 photos sous 72 h", "Galerie privée HD pendant 3 mois"],
+    photos: [["c597","Cérémonie laïque au jardin"],["c339","Les mots de l'officiante"],["c406","Le oui"],["c371","Les émotions"],["l153","Cérémonie face à la mer"],["l105","Juste après le oui"],["a400","Les alliances"],["c456","Un moment à deux"]] },
+  { id: "serenite", name: "Sérénité", tr: "", kicker: "Journée", price: "1 900 €", cover: "l76",
+    pitch: "Le récit de votre journée, de l'habillage jusqu'à l'ouverture du bal. La formule la plus complète pour la plupart des mariages.",
+    facts: [["8 h", "de présence"], ["Galerie", "complète, retouchée"], ["5 sem.", "de livraison"]],
+    inc: ["Fin des préparatifs : habillage et détails", "First look, si vous le souhaitez", "Cérémonie civile, religieuse et/ou laïque", "Photos de groupe, sans limite de groupes", "Séance couple de 30 à 45 minutes, en fin de journée", "Cocktail et décoration de la salle", "Entrée des mariés, discours et ouverture du bal", "Préparation en visio et planning photo partagé", "Teaser de 20 photos sous 72 h", "Galerie privée HD pendant 6 mois, avec favoris"],
+    photos: [["a87","Fin des préparatifs"],["a78","L'habillage"],["a77","Les détails"],["l53","Dernier regard au miroir"],["l67","Le first look"],["l76","Séance couple"],["l88","Lumière de fin de journée"],["c479","Au milieu des invités"],["c477","Pendant le cocktail"]] },
+  { id: "prestige", name: "Prestige", tr: "", kicker: "Journée complète +", price: "2 300 €", cover: "l114",
+    pitch: "Toute la journée, des préparatifs des deux mariés jusqu'à la fête, avec un rendez-vous en amont et votre album en souvenir.",
+    facts: [["11 h", "de présence"], ["Galerie", "complète, retouchée"], ["4 sem.", "de livraison"]],
+    inc: ["Tout ce que comprend la formule Sérénité", "Préparatifs complets des deux mariés", "Photos de groupe, sans limite de groupes", "Séance couple d'une heure", "Soirée : repas, discours, gâteau et une heure sur la piste", "Rendez-vous de préparation en personne, avec repérage", "Teaser de 30 photos sous 72 h", "Album photo 30×30 de 20 pages inclus"],
+    photos: [["l11","Préparatifs du marié"],["a60","Les derniers réglages"],["l60","Préparatifs de la mariée"],["l49","L'habillage"],["l3","Les alliances"],["a10","Les détails"],["l114","Séance couple d'une heure"],["l109","Main dans la main"],["a404","Au coucher du soleil"],["c535","La réception"],["l96","Pour toute la vie"]] }
+];
+
+const $ = (id) => document.getElementById(id);
+const CHOIX = new URLSearchParams(location.search).get("c");
+if (CHOIX) { const d = document.querySelector(".top a.devis"); if (d) d.hidden = true; }
+let cur = 0, idx = 0;
+const check = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
+function buildPicker() {
+  $("picker").innerHTML = F.map((f, i) => `
+    <button class="pick" role="tab" id="tab-${f.id}" aria-controls="panel" aria-selected="false" data-i="${i}">
+      <img src="/assets/formules/${f.cover}-t.jpg" alt="">
+      <span><span class="n" style="display:block">${f.name}</span><span class="s" style="display:block">${f.kicker}</span><span class="p" style="display:block">${f.price}</span></span>
+    </button>`).join("");
+  $("picker").querySelectorAll(".pick").forEach(b => b.addEventListener("click", () => {
+    const f = F[+b.dataset.i]; if (location.hash.slice(1) !== f.id) location.hash = f.id; else select(+b.dataset.i);
+  }));
+}
+
+function select(i) {
+  cur = i; idx = 0; const f = F[i];
+  document.querySelectorAll(".pick").forEach((b, j) => b.setAttribute("aria-selected", j === i ? "true" : "false"));
+  $("panel").setAttribute("aria-labelledby", "tab-" + f.id);
+  $("dKicker").textContent = f.kicker;
+  $("dName").textContent = f.name;
+  $("dTr").textContent = f.tr; $("dTr").hidden = !f.tr;
+  $("dPitch").textContent = f.pitch;
+  $("dFacts").innerHTML = f.facts.map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join("");
+  $("dInc").innerHTML = f.inc.map(t => `<li>${check}<span>${t}</span></li>`).join("");
+  $("dPrice").textContent = f.price;
+  // Ouverte depuis l'e-mail des formules : le bouton enregistre le choix ; sinon il mène au formulaire de devis
+  if (CHOIX) { $("dCta").href = "/choisir/" + encodeURIComponent(CHOIX) + "?f=" + f.id; $("dCtaTxt").textContent = "Choisir la formule " + f.name; }
+  $("strip").innerHTML = f.photos.map(([k, c], j) => `<button aria-label="${c}" data-j="${j}"><img src="/assets/formules/${k}-t.jpg" alt="" loading="lazy"></button>`).join("");
+  $("strip").querySelectorAll("button").forEach(b => b.addEventListener("click", () => show(+b.dataset.j)));
+  $("strip").scrollLeft = 0;
+  show(0, true);
+  f.photos.slice(1, 4).forEach(([k]) => { const im = new Image(); im.src = `/assets/formules/${k}.jpg`; });
+}
+
+function show(j, instant) {
+  const p = F[cur].photos; idx = (j + p.length) % p.length;
+  const [k, c] = p[idx]; const img = $("stageImg");
+  const swap = () => { img.src = `/assets/formules/${k}.jpg`; img.alt = c; img.classList.remove("out"); };
+  if (instant) swap(); else { img.classList.add("out"); setTimeout(swap, 200); }
+  $("capText").textContent = c;
+  $("capCount").textContent = `${idx + 1} / ${p.length}`;
+  $("strip").querySelectorAll("button").forEach((b, n) => b.setAttribute("aria-current", n === idx ? "true" : "false"));
+  const active = $("strip").children[idx];
+  if (active) { const s = $("strip"); const l = active.offsetLeft - s.clientWidth / 2 + active.clientWidth / 2; s.scrollTo({ left: l, behavior: instant ? "auto" : "smooth" }); }
+  const nx = p[(idx + 1) % p.length][0]; const pre = new Image(); pre.src = `/assets/formules/${nx}.jpg`;
+  if (!$("lb").hidden) lbFill();
+}
+
+function lbFill() { const [k, c] = F[cur].photos[idx]; $("lbImg").src = `/assets/formules/${k}.jpg`; $("lbImg").alt = c; $("lbCap").textContent = `${F[cur].name} · ${c}`; }
+function openLb() { lbFill(); $("lb").hidden = false; $("lbClose").focus(); }
+function closeLb() { $("lb").hidden = true; $("stage").focus(); }
+
+$("prev").addEventListener("click", e => { e.stopPropagation(); show(idx - 1); });
+$("next").addEventListener("click", e => { e.stopPropagation(); show(idx + 1); });
+$("stage").addEventListener("click", openLb);
+$("stage").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openLb(); } if (e.key === "ArrowRight") show(idx + 1); if (e.key === "ArrowLeft") show(idx - 1); });
+$("lbPrev").addEventListener("click", () => show(idx - 1));
+$("lbNext").addEventListener("click", () => show(idx + 1));
+$("lbClose").addEventListener("click", closeLb);
+$("lb").addEventListener("click", e => { if (e.target === $("lb")) closeLb(); });
+document.addEventListener("keydown", e => {
+  if ($("lb").hidden) return;
+  if (e.key === "Escape") closeLb(); if (e.key === "ArrowRight") show(idx + 1); if (e.key === "ArrowLeft") show(idx - 1);
+});
+let sx = null;
+[$("stage"), $("lb")].forEach(el => {
+  el.addEventListener("touchstart", e => { sx = e.touches[0].clientX; }, { passive: true });
+  el.addEventListener("touchend", e => { if (sx === null) return; const dx = e.changedTouches[0].clientX - sx; if (Math.abs(dx) > 40) show(idx + (dx < 0 ? 1 : -1)); sx = null; });
+});
+
+function route() { const h = location.hash.slice(1); const i = F.findIndex(f => f.id === h); select(i >= 0 ? i : 2); }
+window.addEventListener("hashchange", route);
+buildPicker();
+route();
+</script>
+</body>
+</html>

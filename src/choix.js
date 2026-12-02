@@ -8,9 +8,12 @@ import { FORMULES_MARIAGE } from './formules.js';
 
 const LIBELLE = 'Formule choisie';
 
-export async function lienChoix(env, demandeId, formuleId) {
-  return `https://${env.DOMAINE}/choisir/${await signerJeton(env, { d: demandeId, f: formuleId, x: Date.now() + 400 * J })}`;
+// Un jeton par demande ; la formule est donnée dans l'adresse (?f=…), depuis l'e-mail comme depuis la page des formules
+export async function jetonDemande(env, demandeId) {
+  return signerJeton(env, { d: demandeId, x: Date.now() + 400 * J });
 }
+export const lienChoix = (env, jeton, formuleId) => `https://${env.DOMAINE}/choisir/${jeton}?f=${formuleId}`;
+export const lienFormules = (env, jeton) => `https://${env.DOMAINE}/formules${jeton ? '?c=' + jeton : ''}`;
 
 function page(titre, contenu, status = 200) {
   const html = `<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(titre)}</title>
@@ -27,12 +30,12 @@ a.lien{color:#5E7F70;font-weight:600;text-decoration:none}form{width:100%}</styl
 const carte = (f) => `<div class="carte"><img src="/assets/email/formule-${esc(f.id)}.jpg" alt=""><div><b>${esc(f.nom)}</b><small>${esc(f.moment)}</small><span>${esc(f.prix)}</span></div></div>`;
 
 // GET et POST /choisir/<jeton>
-export async function routerChoix(env, req, jeton) {
+export async function routerChoix(env, req, jeton, formule = null) {
   const j = await lireJeton(env, jeton).catch(() => null);
-  const f = j && FORMULES_MARIAGE.find((x) => x.id === j.f);
+  const f = j && FORMULES_MARIAGE.find((x) => x.id === (j.f || formule));
   const d = j && (await env.DB.prepare('SELECT * FROM demandes WHERE id=?').bind(j.d).first());
   if (!f || !d) return page('Lien expiré', '<p>Ce lien n’est plus valable. Répondez simplement à mon e-mail pour me dire quelle formule vous intéresse.</p>', 404);
-  const voir = env.FORMULES_URL ? `<p><a class="lien" href="${esc(env.FORMULES_URL)}#${esc(f.id)}">Revoir la formule en photos</a></p>` : '';
+  const voir = `<p><a class="lien" href="${esc(lienFormules(env, jeton))}#${esc(f.id)}">Revoir la formule en photos</a></p>`;
 
   if (req.method !== 'POST') {
     return page('Votre formule', `<p>Vous avez sélectionné cette formule pour votre mariage. Confirmez votre choix pour que je prépare votre devis sur cette base.</p>${carte(f)}

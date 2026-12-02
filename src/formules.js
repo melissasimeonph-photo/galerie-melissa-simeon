@@ -23,14 +23,14 @@ export const FORMULES_MARIAGE = [
 export const NOTE_FORMULES = 'Tarifs TTC. Toutes les formules incluent la galerie complète retouchée, en galerie privée HD, et les déplacements partout en Martinique. Chaque formule s’ajuste à votre journée : heure supplémentaire, album photo, after movie avec mon vidéaste partenaire…';
 
 // E-mail de remerciement + formules, pour une demande de devis mariage
-export function texteFormules(env, d, choix = {}) {
+export function texteFormules(env, d, choix = {}, pageFormules = null) {
   const prenoms = [d.prenom || '', d.conjoint || ''].map((s) => String(s).trim()).filter(Boolean).join(' et ');
   const quand = d.dateTxt ? ` pour votre mariage du ${d.dateTxt}` : ' pour votre mariage';
   return {
     objet: 'Merci pour votre demande',
     texte: `Bonjour${prenoms ? ' ' + prenoms : ''},\n\nMerci pour votre demande de devis${quand}. Je la lis avec attention et je reviens vers vous très vite avec une proposition personnalisée.\n\nEn attendant, voici mes formules mariage. Choisissez celle qui vous correspond : je préparerai votre devis sur cette base. Vous pourrez toujours en changer.\n\nÀ très vite,\nMélissa`,
     formules: FORMULES_MARIAGE.map((f) => ({ ...f, choix: choix[f.id] || null })),
-    lien: env.FORMULES_URL || null,
-    bouton: env.FORMULES_URL ? { texte: 'Voir toutes les formules en photos', url: env.FORMULES_URL } : null,
+    lien: pageFormules,
+    bouton: pageFormules ? { texte: 'Voir toutes les formules en photos', url: pageFormules } : null,
   };
 }

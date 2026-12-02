@@ -33,8 +33,6 @@ ADMIN_EMAIL = "melissasimeon.ph@gmail.com"
 ADRESSE = "Résidence Grand Village, 97233 Schœlcher, Martinique"
 EXPEDITEUR = "Mélissa Siméon Photographie <galerie@melissa-simeon.com>"
 REPONSE_A = "melissasimeon.ph@gmail.com"
-# Page des formules en photos, en bouton dans l'e-mail envoyé après une demande de devis mariage (vide = pas de bouton)
-FORMULES_URL = "https://claude.ai/artifact/EJUkPAEC8EN5Mfw4okmkzJ"
 # Renseignés après la création de l'application Cloudflare Access :
 ACCESS_EQUIPE = "raspy-violet-9a10"
 ACCESS_AUD = "fa09a79f739555d0fa7550a5d107c973cfa0fe4ceccf7b53521393458b5e5918"

@@ -2,7 +2,7 @@
 import { json, erreur, lireJSON, idAleatoire, J, egalTempsConstant } from './util.js';
 import { envoyerEmail } from './emails.js';
 import { texteFormules, FORMULES_MARIAGE } from './formules.js';
-import { lienChoix } from './choix.js';
+import { jetonDemande, lienChoix, lienFormules } from './choix.js';
 
 export const STATUTS_DEMANDE = ['nouvelle', 'devis', 'relancee', 'reservee', 'livree', 'perdue'];
 // Demandes non abouties effacées après 18 mois (RGPD)
@@ -87,9 +87,9 @@ export async function recevoirDemande(env, req) {
   // Un échec d'envoi n'empêche jamais l'enregistrement de la demande.
   if (d.type === 'mariage' && d.email) {
     try {
-      const choix = {};
-      for (const f of FORMULES_MARIAGE) choix[f.id] = await lienChoix(env, id, f.id);
-      await envoyerEmail(env, { a: d.email, photo: '/assets/email/formules.jpg', ...texteFormules(env, d, choix) });
+      const jeton = await jetonDemande(env, id), choix = {};
+      for (const f of FORMULES_MARIAGE) choix[f.id] = lienChoix(env, jeton, f.id);
+      await envoyerEmail(env, { a: d.email, photo: '/assets/email/formules.jpg', ...texteFormules(env, d, choix, lienFormules(env, jeton)) });
     }
     catch (e) { console.log('E-mail des formules non envoyé', e); }
   }

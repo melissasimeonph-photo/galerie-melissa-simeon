@@ -70,7 +70,9 @@ export default {
       if (chemin === '/api/demandes' && req.method === 'POST') return avecSecurite(await recevoirDemande(env, req));
       // Choix de formule depuis l'e-mail envoyé après une demande de devis mariage
       const mc = chemin.match(/^\/choisir\/([A-Za-z0-9_.-]+)$/);
-      if (mc) return avecSecurite(await routerChoix(env, req, mc[1]));
+      if (mc) return avecSecurite(await routerChoix(env, req, mc[1], url.searchParams.get('f')));
+      // Formules mariage en photos (le paramètre c, venu de l'e-mail, permet de choisir sa formule)
+      if (chemin === '/formules' || chemin === '/formules/') return avecSecurite(await env.ASSETS.fetch(new URL('/formules.html', url)));
       if (chemin.startsWith('/vignette/')) return await servirVignette(env, chemin);
       if (/^\/(api\/g|img|dl|zip)\//.test(chemin)) return avecSecurite(await routerClient(env, req, url, ctx));
       if (chemin === '/' ) return avecSecurite(await pageSimple(env, 'Galeries de Mélissa Siméon', 'Ouvrez le lien de votre galerie pour retrouver vos photos.', 200, '<span class="pied"><a href="/mentions-legales">Mentions légales</a> · <a href="/confidentialite">Confidentialité</a> · <a href="/admin/">Espace photographe</a></span>'));
