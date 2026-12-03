@@ -134,12 +134,13 @@ export async function routerClient(env, req, url, ctx) {
     else if (portee === 'fav') {
       const { results } = await env.DB.prepare('SELECT DISTINCT photo_id FROM favoris WHERE collection_id=? AND email=?').bind(c.id, s.e).all();
       const ids = new Set(results.map((r) => r.photo_id)); liste = liste.filter((p) => ids.has(p.id));
-    } else if (portee !== 'tout') liste = liste.filter((p) => p.dossier === portee);
+    } else if (portee !== 'tout') { const ids = new Set([portee, ...g.dossiers.filter((d) => d.parent === portee).map((d) => d.id)]); liste = liste.filter((p) => ids.has(p.dossier)); }
     liste = liste.filter((p) => p.variantes[q] && p.variantes[q].crc !== undefined);
     if (!liste.length) return erreur('Aucune photo à télécharger.', 404);
     const nomsVus = new Set();
     const fichiers = liste.map((p) => {
-      const dossier = estLivree(c) ? '' : (g.dossiers.find((d) => d.id === p.dossier)?.nom || '') + '/';
+      const dd = g.dossiers.find((d) => d.id === p.dossier), dp = dd?.parent && g.dossiers.find((d) => d.id === dd.parent);
+      const dossier = estLivree(c) ? '' : (dp ? dp.nom + '/' : '') + (dd?.nom || '') + '/';
       let n = dossier + p.nomClient; while (nomsVus.has(n)) n = n.replace(/(\.jpg)?$/, '-bis.jpg'); nomsVus.add(n);
       return { nom: n, taille: p.variantes[q].o, crc: p.variantes[q].crc, cle: cleR2(c.id, p.id, q) };
     });
@@ -164,7 +165,7 @@ export async function routerClient(env, req, url, ctx) {
       collection: {
         nom: g.nom, type: c.type, dateEvt: g.dateEvt, slug: c.slug, expiration: g.expiration, phase: g.phase, livre: g.livre || null,
         couv: g.couv, couvPos: g.couvPos, couvHd: g.couvHd || null, quota: g.quota, prixSupp: g.prixSupp, supp: g.supp !== false,
-        dossiers: g.dossiers.map(({ id, nom, desc }) => ({ id, nom, desc })), domaine: env.DOMAINE,
+        dossiers: g.dossiers.map(({ id, nom, desc, parent }) => (parent ? { id, nom, desc, parent } : { id, nom, desc })), domaine: env.DOMAINE,
       },
       photos: liste.map((p) => ({ id: p.id, nom: p.nomClient, dossier: p.dossier, w: p.w, h: p.h, mo: p.variantes.hd ? Math.round(p.variantes.hd.o / 1e5) / 10 : 0, web: p.variantes.web ? Math.round(p.variantes.web.o / 1e5) / 10 : 0 })),
       etat: perm.selection || estLivree(c) ? etat : { album: [], notes: {}, verrou: false },

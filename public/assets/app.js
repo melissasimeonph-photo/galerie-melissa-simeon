@@ -38,7 +38,7 @@ function sauverAdm(immediat){
   clearTimeout(minuteurSauve);
   return new Promise(function(ok){
     minuteurSauve=setTimeout(function(){
-      var b={};CHAMPS.forEach(function(k){if(k in ADM)b[k]=k==='dossiers'?ADM.dossiers.map(function(d){return {id:d.id,nom:d.nom,desc:d.desc||''}}):ADM[k]});
+      var b={};CHAMPS.forEach(function(k){if(k in ADM)b[k]=k==='dossiers'?ADM.dossiers.map(function(d){var o={id:d.id,nom:d.nom,desc:d.desc||''};if(d.parent)o.parent=d.parent;return o}):ADM[k]});
       api('collections/'+CID,{method:'PATCH',body:b}).then(function(r){ok(r)}).catch(function(e){toast(e.message);ok(null)});
     },immediat?0:350);
   });
@@ -52,9 +52,23 @@ var DOSSIERS=ADM.dossiers;
 var TOUTES=[];
 var PHOTOS=[];
 function recalc(){
+  ordonnerDossiers();
   var idx={};DOSSIERS.forEach(function(d,i){idx[d.id]=i});
   PHOTOS=TOUTES.filter(function(p){return p.dossier in idx}).sort(function(x,y){return (idx[x.dossier]-idx[y.dossier])||(MODE==='admin'?(ADM.tri==='desc'?-1:1)*x.nom.localeCompare(y.nom,'fr',{numeric:true}):0)});
   DOSSIERS.forEach(function(d){d.n=PHOTOS.filter(function(p){return p.dossier===d.id}).length});
+  DOSSIERS.forEach(function(d){d.nt=d.n+enfants(d.id).reduce(function(s,e){return s+e.n},0)});
+}
+/* Sous-catégories : un seul niveau (Jour 1 › Réception). Le tableau reste à plat, chaque sous-catégorie suit sa catégorie */
+function enfants(id){return DOSSIERS.filter(function(d){return d.parent===id})}
+function racines(){return DOSSIERS.filter(function(d){return !d.parent})}
+function idsBranche(id){return [id].concat(enfants(id).map(function(e){return e.id}))}
+function nomComplet(d){var p=d&&d.parent&&dossierPar(d.parent);return d?(p?p.nom+' › '+d.nom:d.nom):''}
+function ordonnerDossiers(){
+  var ids={};DOSSIERS.forEach(function(d){ids[d.id]=d});
+  // parent inconnu ou parent lui-même sous-catégorie : la catégorie redevient principale
+  DOSSIERS.forEach(function(d){if(d.parent&&(!ids[d.parent]||ids[d.parent].parent||d.parent===d.id))delete d.parent});
+  var r=[];DOSSIERS.forEach(function(d){if(!d.parent){r.push(d);DOSSIERS.forEach(function(e){if(e.parent===d.id)r.push(e)})}});
+  DOSSIERS.splice.apply(DOSSIERS,[0,DOSSIERS.length].concat(r));
 }
 function prefixeDefaut(){return slugNom((ADM.nom||NOMDEF).replace(/^(Séance( (couple|famille|maternité|grossesse))?|Mariage|Famille|Maternité)\s+/i,''))}
 function slugNom(s){return s.normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/\s*&\s*|\s+et\s+/gi,'-').replace(/[^A-Za-z0-9-]+/g,'-').replace(/-{2,}/g,'-').replace(/^-|-$/g,'')}
@@ -224,11 +238,17 @@ function ajusterTitre(){
 function rendreOnglets(){
   var h='<button class="onglet" data-v="tout">Tout<span class="num">'+photosClient().length+'</span></button>';
   // Une seule catégorie avec des photos : inutile de l'afficher à côté de « Tout »
-  var pleins=DOSSIERS.filter(function(d){return d.n});
-  if(!SEANCE&&pleins.length>1)DOSSIERS.forEach(function(d){if(d.n)h+='<button class="onglet" data-v="'+d.id+'">'+esc(d.nom)+'<span class="num">'+d.n+'</span></button>'});
+  var pleins=racines().filter(function(d){return d.nt}),sousPleins=function(id){return enfants(id).filter(function(e){return e.n})};
+  var vueD=dossierPar(etat.vue),racineVue=vueD?(vueD.parent?dossierPar(vueD.parent):vueD):null;
+  if(!SEANCE&&(pleins.length>1||(pleins.length===1&&sousPleins(pleins[0].id).length>1)))pleins.forEach(function(d){h+='<button class="onglet" data-v="'+d.id+'"'+(racineVue&&racineVue.id===d.id?' data-branche="1"':'')+'>'+esc(d.nom)+'<span class="num">'+d.nt+'</span></button>'});
   $('onglets').innerHTML=h;
-  $('onglets').querySelectorAll('.onglet').forEach(function(b){
-    b.setAttribute('aria-pressed',b.dataset.v===etat.vue);
+  // Rangée des sous-catégories de la catégorie ouverte
+  var so=$('sous-onglets');if(!so){so=document.createElement('div');so.id='sous-onglets';so.className='sous-onglets';$('onglets').parentNode.appendChild(so)}
+  var sp=racineVue&&!SEANCE?sousPleins(racineVue.id):[];
+  so.hidden=sp.length<(racineVue&&racineVue.n?1:2);
+  so.innerHTML=so.hidden?'':'<button class="songlet" data-v="'+racineVue.id+'">Tout « '+esc(racineVue.nom)+' »</button>'+sp.map(function(e){return '<button class="songlet" data-v="'+e.id+'">'+esc(e.nom)+'<span class="num">'+e.n+'</span></button>'}).join('');
+  document.querySelectorAll('#onglets .onglet,#sous-onglets .songlet').forEach(function(b){
+    b.setAttribute('aria-pressed',b.dataset.v===etat.vue||(b.dataset.branche&&b.classList.contains('onglet')));
     b.onclick=function(){etat.vue=b.dataset.v;rendre()};
   });
 }
@@ -308,7 +328,8 @@ function photosVue(){
   if(etat.vue==='fav')return PHOTOS.filter(function(p){return estFav(p.id)});
   if(etat.vue==='album')return PHOTOS.filter(function(p){return estAlbum(p.id)});
   if(etat.vue==='tout')return photosClient();
-  return PHOTOS.filter(function(p){return p.dossier===etat.vue});
+  var ids=dossierPar(etat.vue)&&!dossierPar(etat.vue).parent?idsBranche(etat.vue):[etat.vue];
+  return PHOTOS.filter(function(p){return ids.indexOf(p.dossier)>-1});
 }
 function rendre(surPlace){
   if(['tout','fav','album'].indexOf(etat.vue)<0){var dv=dossierPar(etat.vue);if(!dv||!dv.n)etat.vue='tout'}
@@ -604,7 +625,7 @@ $('v-partage').onclick=function(e){e.stopPropagation();ouvrirPartage(etat.couran
 /* ---------- Menu de téléchargement ---------- */
 var menuPortee='tout';
 function fermerMenu(){$('menu').hidden=true;document.querySelectorAll('[aria-expanded="true"]').forEach(function(b){b.setAttribute('aria-expanded','false')})}
-function listePortee(v){return v==='tout'?PHOTOS:v==='fav'?PHOTOS.filter(function(p){return tousFavoris()[p.id]}):v==='album'?PHOTOS.filter(function(p){return estAlbum(p.id)}):PHOTOS.filter(function(p){return p.dossier===v})}
+function listePortee(v){return v==='tout'?PHOTOS:v==='fav'?PHOTOS.filter(function(p){return tousFavoris()[p.id]}):v==='album'?PHOTOS.filter(function(p){return estAlbum(p.id)}):PHOTOS.filter(function(p){return idsBranche(v).indexOf(p.dossier)>-1})}
 function ouvrirMenu(btn,photo){
   var m=$('menu'),cle=photo?String(photo.id):'galerie';
   if(!m.hidden&&m.dataset.pour===cle){fermerMenu();return}
@@ -616,7 +637,7 @@ function ouvrirMenu(btn,photo){
     var h='<h3>'+(photo?'Télécharger cette photo':'Télécharger')+'</h3>';
     if(!photo){
       var ch=[['tout','Toute la galerie']];
-      DOSSIERS.forEach(function(d){if(d.id===etat.vue)ch.push([d.id,d.nom])});
+      DOSSIERS.forEach(function(d){if(d.id===etat.vue)ch.push([d.id,esc(nomComplet(d))])});
       if(Object.keys(tousFavoris()).length)ch.push(['fav','Mes favoris']);
       if(etat.album.length&&!albumOff())ch.push(['album',SEANCE?'Ma sélection':'Ma sélection album']);
       h+='<div class="portee" role="group" aria-label="Photos à télécharger">'+ch.map(function(c){return '<button class="chip" data-portee="'+c[0]+'" aria-pressed="'+(c[0]===menuPortee)+'">'+c[1]+'</button>'}).join('')+'</div>';
@@ -776,7 +797,7 @@ function fenetreCouv(o){
   function majApercu(){var a=$('couv-apercu'),p=xy();a.style.backgroundImage='url('+src(choix)+')';a.style.backgroundPosition=pos;$('couv-point').style.left=p[0]+'%';$('couv-point').style.top=p[1]+'%'}
   function grille(){
     var doss=DOSSIERS.filter(function(d){return liste.some(function(p){return p.dossier===d.id})});
-    $('couv-filtres').innerHTML=doss.length>1?[['tout','Toutes']].concat(doss.map(function(d){return [d.id,d.nom]})).map(function(c){return '<button class="chip" data-f="'+c[0]+'" aria-pressed="'+(c[0]===filtre)+'">'+esc(c[1])+'</button>'}).join(''):'';
+    $('couv-filtres').innerHTML=doss.length>1?[['tout','Toutes']].concat(doss.map(function(d){return [d.id,nomComplet(d)]})).map(function(c){return '<button class="chip" data-f="'+c[0]+'" aria-pressed="'+(c[0]===filtre)+'">'+esc(c[1])+'</button>'}).join(''):'';
     $('couv-filtres').querySelectorAll('[data-f]').forEach(function(b){b.onclick=function(){filtre=b.dataset.f;grille()}});
     var l=filtre==='tout'?liste:liste.filter(function(p){return p.dossier===filtre});
     $('couv-choix').innerHTML=l.map(function(p){return '<button data-n="'+p.n+'" aria-pressed="'+(p.n===choix)+'" title="'+esc(p.nom)+'"><img loading="lazy" src="'+src(p.n,'mini')+'" alt=""></button>'}).join('');
@@ -792,7 +813,7 @@ function fenetreCouv(o){
 
 /* Panneau replié : les catégories s'ouvrent dans un volet flottant */
 function volet(btn){
-  pop(btn,'<div class="pop-label">Catégories</div>'+DOSSIERS.map(function(d){return itemPop(d.id,null,esc(d.nom)+' <span class="num" style="color:var(--brun-doux)">('+d.n+')</span>',d.id===admSet)}).join('')+
+  pop(btn,'<div class="pop-label">Catégories</div>'+DOSSIERS.map(function(d){return itemPop(d.id,null,(d.parent?'<span class="pop-sous">↳</span> ':'')+esc(d.nom)+' <span class="num" style="color:var(--brun-doux)">('+d.n+')</span>',d.id===admSet)}).join('')+
     '<div class="pop-sep"></div>'+itemPop('__ajout',I.plusRond,'Ajouter une catégorie'),function(m){
     var r=btn.getBoundingClientRect();m.style.left=(r.right+8)+'px';m.style.top=r.top+'px';
     m.querySelectorAll('[data-a]').forEach(function(b){b.onclick=function(){fermerPop();if(b.dataset.a==='__ajout'){fenetreSet(null);return}admSet=b.dataset.a;rendreSetMain()}});
@@ -1242,12 +1263,12 @@ function menuStatut(btn){
 function rendreSets(){
   $('adm-side').innerHTML='<div class="sets-tete"><span class="etiquette">Catégories</span><button class="txtbtn" id="set-ajout">'+I.plusRond+'Ajouter</button></div>'+
     '<ul class="sets" id="sets">'+DOSSIERS.map(function(d){
-      return '<li class="set" draggable="true" data-id="'+d.id+'" aria-current="'+(d.id===admSet)+'" tabindex="0">'+
+      return '<li class="set'+(d.parent?' sous':'')+'" draggable="true" data-id="'+d.id+'" aria-current="'+(d.id===admSet)+'" tabindex="0">'+
         '<span class="poignee" title="Glisser pour changer l’ordre">'+I.poignee+'</span>'+
         '<span class="set-nom">'+esc(d.nom)+' <span class="num">('+d.n+')</span></span>'+
         '<button class="ibtn petit plus-set" data-id="'+d.id+'" aria-label="Options de la catégorie '+esc(d.nom)+'" aria-haspopup="menu">'+I.points+'</button></li>';
     }).join('')+'</ul>'+
-    '<p class="note side-note">Glissez les catégories pour changer leur ordre dans la galerie de vos clients.</p>';
+    '<p class="note side-note">Glissez les catégories pour changer leur ordre. Pour créer une sous-catégorie (Jour 1 › Réception), ouvrez le menu ⋯ d’une catégorie.</p>';
   $('set-ajout').onclick=function(){fenetreSet(null)};
   var liste=$('sets'),glisse=null;
   liste.querySelectorAll('.set').forEach(function(li){
@@ -1264,32 +1285,45 @@ function rendreSets(){
     li.addEventListener('dragleave',function(){li.classList.remove('avant','apres')});
     li.addEventListener('drop',function(e){
       e.preventDefault();if(!glisse||glisse===li.dataset.id)return;
-      var apres=li.classList.contains('apres'),de=DOSSIERS.findIndex(function(d){return d.id===glisse}),bouge=DOSSIERS.splice(de,1)[0];
-      var vers=DOSSIERS.findIndex(function(d){return d.id===li.dataset.id});
-      DOSSIERS.splice(apres?vers+1:vers,0,bouge);
+      var apres=li.classList.contains('apres'),cible=dossierPar(li.dataset.id),bouge=dossierPar(glisse);
+      // Une catégorie qui a des sous-catégories reste au premier niveau ; sinon elle prend le niveau de la catégorie visée
+      var aEnfants=enfants(glisse).length>0;
+      if(aEnfants&&cible.parent){cible=dossierPar(cible.parent);apres=false}
+      if(!aEnfants){if(cible.parent)bouge.parent=cible.parent;else delete bouge.parent}
+      if(aEnfants&&apres){var dern=enfants(cible.id);if(dern.length)cible=dern[dern.length-1]}
+      var bloc=aEnfants?[bouge].concat(enfants(glisse)):[bouge];
+      bloc.forEach(function(x){DOSSIERS.splice(DOSSIERS.indexOf(x),1)});
+      var vers=DOSSIERS.indexOf(cible);
+      Array.prototype.splice.apply(DOSSIERS,[apres?vers+1:vers,0].concat(bloc));
       glisse=null;sauverAdm();recalc();rendreSets();toast('Ordre des catégories mis à jour.');
     });
   });
 }
+function freres(d){return d.parent?enfants(d.parent):racines()}
 function deplacerSet(id,sens){
-  var i=DOSSIERS.findIndex(function(d){return d.id===id}),j=i+sens;
-  if(j<0||j>=DOSSIERS.length)return;
-  var x=DOSSIERS[i];DOSSIERS[i]=DOSSIERS[j];DOSSIERS[j]=x;sauverAdm();recalc();rendreSets();
+  // échange avec le frère voisin ; recalc() regroupe ensuite chaque catégorie avec ses sous-catégories
+  var d=dossierPar(id),f=freres(d),i=f.indexOf(d),j=i+sens;if(j<0||j>=f.length)return;
+  var a=DOSSIERS.indexOf(d),b=DOSSIERS.indexOf(f[j]);DOSSIERS[a]=f[j];DOSSIERS[b]=d;
+  sauverAdm();recalc();rendreSets();
 }
 function menuSet(btn,id){
-  var i=DOSSIERS.findIndex(function(d){return d.id===id});
+  var d=dossierPar(id),f=freres(d),i=f.indexOf(d);
   var h=itemPop('modifier',I.crayon,'Modifier')+
-    (i>0?itemPop('monter',I.haut,'Monter'):'')+(i<DOSSIERS.length-1?itemPop('descendre',I.bas,'Descendre'):'')+
+    (!d.parent?itemPop('sous',I.plusRond,'Ajouter une sous-catégorie'):itemPop('sortir',I.haut,'Passer en catégorie principale'))+
+    (i>0?itemPop('monter',I.haut,'Monter'):'')+(i<f.length-1?itemPop('descendre',I.bas,'Descendre'):'')+
     '<div class="pop-sep"></div>'+itemPop('supprimer',I.corbeille,'Supprimer');
   pop(btn,h,function(m){m.querySelectorAll('[data-a]').forEach(function(b){b.onclick=function(){
     fermerPop();var a=b.dataset.a;
-    if(a==='modifier')fenetreSet(id);else if(a==='monter')deplacerSet(id,-1);else if(a==='descendre')deplacerSet(id,1);else supprimerSet(id);
+    if(a==='modifier')fenetreSet(id);else if(a==='sous')fenetreSet(null,id);else if(a==='sortir'){delete d.parent;sauverAdm();recalc();rendreSets();toast('« '+d.nom+' » est maintenant une catégorie principale.')}
+    else if(a==='monter')deplacerSet(id,-1);else if(a==='descendre')deplacerSet(id,1);else supprimerSet(id);
   }})});
 }
-function fenetreSet(id){
-  var d=id?dossierPar(id):{nom:'',desc:''};
-  fenetre('<div class="partage-tete"><h2>'+(id?'Modifier la catégorie':'Nouvelle catégorie')+'</h2><button class="ibtn" data-ferme aria-label="Fermer">'+I.fermer+'</button></div>'+
-    '<div class="champ"><label for="set-nom">Nom de la catégorie</label><input type="text" id="set-nom" maxlength="60" value="'+esc(d.nom)+'" placeholder="Par exemple : Préparatifs"></div>'+
+function fenetreSet(id,parentDef){
+  var d=id?dossierPar(id):{nom:'',desc:'',parent:parentDef||''};
+  var peutEtreSous=!id||!enfants(id).length,choixP=racines().filter(function(x){return x.id!==id});
+  fenetre('<div class="partage-tete"><h2>'+(id?'Modifier la catégorie':d.parent?'Nouvelle sous-catégorie':'Nouvelle catégorie')+'</h2><button class="ibtn" data-ferme aria-label="Fermer">'+I.fermer+'</button></div>'+
+    '<div class="champ"><label for="set-nom">Nom de la '+(d.parent?'sous-catégorie':'catégorie')+'</label><input type="text" id="set-nom" maxlength="60" value="'+esc(d.nom)+'" placeholder="'+(d.parent?'Par exemple : Réception':'Par exemple : Préparatifs')+'"></div>'+
+    (peutEtreSous&&choixP.length?'<div class="champ"><label for="set-parent">Emplacement</label><select id="set-parent"><option value="">Catégorie principale</option>'+choixP.map(function(x){return '<option value="'+x.id+'"'+(x.id===d.parent?' selected':'')+'>Sous-catégorie de « '+esc(x.nom)+' »</option>'}).join('')+'</select></div>':'')+
     '<div class="champ"><label for="set-desc">Description</label><textarea id="set-desc" maxlength="500" rows="5" placeholder="Facultatif">'+esc(d.desc||'')+'</textarea>'+
     '<div class="compteur num" id="set-compte"></div><p class="note">La description s’affiche à vos clients en haut de cette catégorie, pour raconter le moment.</p></div>'+
     '<div class="ligne-btn"><button class="btn clair" data-ferme>Annuler</button><button class="btn" id="set-ok">Enregistrer</button></div>');
@@ -1297,18 +1331,23 @@ function fenetreSet(id){
   compte();$('set-desc').oninput=compte;$('set-nom').focus();
   $('set-ok').onclick=function(){
     var nom=$('set-nom').value.trim();if(!nom){$('set-nom').focus();toast('Donnez un nom à la catégorie.');return}
-    if(id){d.nom=nom;d.desc=$('set-desc').value.trim()}
-    else{var nid='cat'+Date.now();DOSSIERS.push({id:nid,nom:nom,desc:$('set-desc').value.trim()});admSet=nid}
+    var par=$('set-parent')?$('set-parent').value:'';
+    if(id){d.nom=nom;d.desc=$('set-desc').value.trim();if(par)d.parent=par;else delete d.parent}
+    else{var nid='cat'+Date.now(),nd={id:nid,nom:nom,desc:$('set-desc').value.trim()};if(par)nd.parent=par;DOSSIERS.push(nd);admSet=nid}
+    recalc();
     sauverAdm();fermerFenetre();rendreAdmin();toast(id?'Catégorie enregistrée.':'Catégorie créée. Ajoutez-y des photos.');
   };
 }
 function supprimerSet(id){
   var d=dossierPar(id);
+  var ss=enfants(id);
   fenetre('<h2>Supprimer « '+esc(d.nom)+' » ?</h2><p>'+(d.n?'Ses '+d.n+' photos seront retirées de la galerie. ':'')+'Vos clients ne verront plus cette catégorie. Vos fichiers sur votre ordinateur ne sont pas touchés.</p>'+
+    (ss.length?'<p class="note">Ses sous-catégories ('+ss.map(function(x){return esc(x.nom)}).join(', ')+') et leurs photos sont conservées : elles deviennent des catégories principales.</p>':'')+
     '<div class="ligne-btn"><button class="btn clair" data-ferme>Annuler</button><button class="btn danger" id="set-suppr">Supprimer</button></div>');
   $('set-suppr').onclick=function(){
     var b=this,aSuppr=PHOTOS.filter(function(p){return p.dossier===id});b.disabled=true;b.textContent='Suppression…';
     aSuppr.reduce(function(pr,p){return pr.then(function(){return api('photos/'+p.id,{method:'DELETE'})})},Promise.resolve()).then(function(){
+      ss.forEach(function(x){delete x.parent});
       DOSSIERS.splice(DOSSIERS.findIndex(function(x){return x.id===id}),1);
       return sauverAdm(true);
     }).then(function(){fermerFenetre();toast('Catégorie supprimée.');return recharger()}).catch(function(e){toast(e.message)});
@@ -1337,11 +1376,13 @@ function rendreSetMainBase(){
   }
   var libAjout=SEANCE&&!LIVRE()?'Importer des RAW':'Ajouter des photos';
   var photos=PHOTOS.filter(function(p){return p.dossier===d.id}),fav=tousFavoris();
-  main.innerHTML='<div class="adm-main-tete"><h2>'+esc(d.nom)+'</h2><div class="outils-adm">'+
+  var sousC=enfants(d.id),pd=d.parent&&dossierPar(d.parent);
+  main.innerHTML='<div class="adm-main-tete"><h2>'+(pd?'<button class="lien-parent" data-set="'+pd.id+'">'+esc(pd.nom)+'</button> <span class="fil">›</span> ':'')+esc(d.nom)+'</h2><div class="outils-adm">'+
       '<button class="ibtn" id="adm-tri" title="Trier les photos" aria-label="Trier les photos" aria-haspopup="menu">'+I.tri+'</button>'+
       '<button class="ibtn" id="adm-grille" title="Affichage de la grille" aria-label="Affichage de la grille" aria-haspopup="menu">'+I.grille+'</button>'+
       '<span class="sep-v"></span><button class="txtbtn" id="adm-ajout">'+I.plusRond+libAjout+'</button></div></div>'+
     (d.desc?'<p class="adm-desc">'+esc(d.desc)+'</p>':'')+
+    (!d.parent?'<div class="sous-cats">'+sousC.map(function(x){return '<button class="chip" data-set="'+x.id+'">'+esc(x.nom)+' <span class="num">'+x.n+'</span></button>'}).join('')+'<button class="chip chip-ajout" id="sous-ajout">'+I.plusRond+'Sous-catégorie</button></div>':'')+
     '<div class="sel-adm" id="sel-adm" hidden><span id="sel-adm-n"></span><button class="lienbtn" id="sel-adm-tout">Tout sélectionner</button><button class="lienbtn" id="sel-adm-annuler">Annuler</button><button class="btn clair" id="sel-adm-deplacer" aria-haspopup="menu">'+I.deplacer+'Déplacer vers</button><button class="btn danger" id="sel-adm-suppr">'+I.corbeille+'Supprimer</button></div>'+
     (photos.length?'<div class="grille-adm g-'+ADM.grille+(ADM.fichiers?'':' sans-noms')+(SELADM.size?' mode-sel':'')+'">'+photos.map(function(p){
       var coche=SELADM.has(p.id);
@@ -1360,6 +1401,8 @@ function rendreSetMainBase(){
       $('tg-fichiers').onchange=function(){ADM.fichiers=this.checked;sauverAdm();var g=document.querySelector('.grille-adm');if(g)g.classList.toggle('sans-noms',!ADM.fichiers)};
     });
   };
+  main.querySelectorAll('[data-set]').forEach(function(b){b.onclick=function(){admSet=b.dataset.set;rendreSets();rendreSetMain()}});
+  if($('sous-ajout'))$('sous-ajout').onclick=function(){fenetreSet(null,d.id)};
   $('adm-ajout').onclick=function(){if(SEANCE&&!LIVRE())fenetreImport();else fenetreAjout(d)};
   main.querySelectorAll('[data-suppr]').forEach(function(b){b.onclick=function(e){e.stopPropagation();supprimerPhoto(parId(+b.dataset.suppr))}});
   // Sélection multiple : case en haut à droite (au survol), clic sur la photo une fois en mode sélection, Maj+clic pour une plage
@@ -1456,7 +1499,7 @@ function rendreSetMainBase(){
   // Déplacer la sélection dans une autre catégorie, existante ou créée sur le moment
   $('sel-adm-deplacer').onclick=function(e){e.stopPropagation();
     var autres=DOSSIERS.filter(function(x){return x.id!==d.id});
-    pop(this,'<div class="pop-label">Déplacer vers la catégorie</div>'+autres.map(function(x){var k=TOUTES.filter(function(p){return p.dossier===x.id}).length;return itemPop(x.id,null,esc(x.nom),false,k+' photo'+(k>1?'s':''))}).join('')+
+    pop(this,'<div class="pop-label">Déplacer vers la catégorie</div>'+autres.map(function(x){var k=TOUTES.filter(function(p){return p.dossier===x.id}).length;return itemPop(x.id,null,(x.parent?'<span class="pop-sous">↳</span> ':'')+esc(x.nom),false,k+' photo'+(k>1?'s':''))}).join('')+
       (autres.length?'<div class="pop-sep"></div>':'')+itemPop('__nouvelle',I.plusRond,'Nouvelle catégorie…'),function(m){
       m.querySelectorAll('[data-a]').forEach(function(b){b.onclick=function(){
         fermerPop();
@@ -2025,7 +2068,7 @@ function rendreReglages(){
     ADM.code=c;ADM.codeInvite=ci;ADM.hd=$('r-hd').checked;ADM.hdInvite=$('r-hdi').checked;ADM.web=$('r-web').checked;ADM.quota=q>0?q:60;ADM.albumActif=$('r-album').checked;ADM.expiration=$('r-exp').value||ADM.expiration;ADM.rappel=$('r-rappel').checked;ADM.dateEvt=$('r-date').value||ADM.dateEvt;ADM.mur=$('r-mur').checked;ADM.relanceAuto=$('r-relance').checked;ADM.relanceJours=Math.max(1,Math.min(90,parseInt($('r-relj').value,10)||14));if(SEANCE){ADM.supp=$('r-supp').checked;ADM.prixSupp=Math.max(0,+$('r-prix').value||0)}
     QUOTA=ADM.quota;var b=this;b.disabled=true;
     clearTimeout(minuteurSauve);
-    var corps={slug:sl};CHAMPS.forEach(function(k){if(k in ADM)corps[k]=k==='dossiers'?ADM.dossiers.map(function(d){return {id:d.id,nom:d.nom,desc:d.desc||''}}):ADM[k]});
+    var corps={slug:sl};CHAMPS.forEach(function(k){if(k in ADM)corps[k]=k==='dossiers'?ADM.dossiers.map(function(d){var o={id:d.id,nom:d.nom,desc:d.desc||''};if(d.parent)o.parent=d.parent;return o}):ADM[k]});
     api('collections/'+CID,{method:'PATCH',body:corps}).then(function(r){
       ADM.slug=r.slug;$('r-slug').value=r.slug;majSlug();genererMur();
       toast(ancien!==r.slug?'Réglages enregistrés. Nouvelle adresse : '+DOMAINE+r.slug:'Réglages enregistrés.');
