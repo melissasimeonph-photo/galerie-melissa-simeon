@@ -1650,24 +1650,35 @@ function genererBanniere(o){
     return new Promise(function(ok){c.toBlob(ok,'image/jpeg',.86)}).then(function(bl){return fetch('/admin/api/collections/'+cid+'/banniere'+(flou?'?flou=1':''),{method:'PUT',body:bl,credentials:'same-origin'})});
   }).catch(function(){});
 }
-// Couverture : version HD (3200 px de large, 3840 px max en hauteur) préparée à partir du fichier original
+// Légère accentuation après réduction (masque flou 3×3), pour retrouver le piqué du fichier d'origine
+function accentuer(x,W,H,force){
+  var d=x.getImageData(0,0,W,H),s=d.data,o=new Uint8ClampedArray(s),L=W*4,i,c,y,v;
+  for(y=1;y<H-1;y++){for(i=y*L+4;i<(y+1)*L-4;i++){if((i&3)===3)continue;
+    v=o[i]*(1+4*force)-force*(o[i-4]+o[i+4]+o[i-L]+o[i+L]);s[i]=v}}
+  x.putImageData(d,0,0);
+}
+// Couverture : version HD (5120 px de large max) préparée à partir du fichier original
 var couvEnCours=null;
 function sourceCouv(){var n=couvAdm();if(!n)return null;var a=VARS[n]||{},q=SELP()?'apercu':a.hd?'hd':a.web?'web':a.apercu?'apercu':'mini';return {n:n,q:q}}
-function couvAJour(){var s=sourceCouv(),h=ADM.couvHd;return !s||(h&&+h.n===+s.n&&h.q===s.q&&h.r===2)}
+function couvAJour(){var s=sourceCouv(),h=ADM.couvHd;return !s||(h&&+h.n===+s.n&&h.q===s.q&&h.r===3)}
 function genererCouv(force){
   var s=sourceCouv();if(!CID||!s||(!force&&couvAJour()))return Promise.resolve();
   var cle=CID+'/'+s.n+'/'+s.q;if(couvEnCours===cle)return Promise.resolve();couvEnCours=cle;
   var cid=CID;
-  return fetch('/admin/api/img/'+cid+'/'+s.n+'/'+s.q,{credentials:'same-origin'}).then(function(r){if(!r.ok)throw 0;return r.blob()}).then(function(b){return createImageBitmap(b)}).then(function(bmp){
-    var k=Math.min(1,4000/bmp.width,6000/bmp.height),W=Math.round(bmp.width*k),H=Math.round(bmp.height*k),cur=bmp,cw=bmp.width,ch=bmp.height;
-    // réduction par paliers (÷2) pour garder un rendu net
-    while(cw/2>W){var t=document.createElement('canvas');t.width=Math.round(cw/2);t.height=Math.round(ch/2);var tx=t.getContext('2d');tx.imageSmoothingQuality='high';tx.drawImage(cur,0,0,t.width,t.height);cur=t;cw=t.width;ch=t.height}
-    var c=document.createElement('canvas');c.width=W;c.height=H;var x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(cur,0,0,W,H);
+  var blob0;
+  return fetch('/admin/api/img/'+cid+'/'+s.n+'/'+s.q,{credentials:'same-origin'}).then(function(r){if(!r.ok)throw 0;return r.blob()}).then(function(b){blob0=b;return createImageBitmap(b)}).then(function(bmp){
+    // Jusqu'à 5120 px de large : net sur les grands écrans Retina, même en pleine page
+    var k=Math.min(1,5120/bmp.width,6400/bmp.height),W=Math.round(bmp.width*k),H=Math.round(bmp.height*k);
     if(bmp.close)bmp.close();
-    return new Promise(function(ok){c.toBlob(ok,'image/jpeg',.9)});
+    // Réduction en une seule passe de haute qualité (les réductions successives adoucissaient l'image)
+    return (k<1?createImageBitmap(blob0,{resizeWidth:W,resizeHeight:H,resizeQuality:'high'}).catch(function(){return createImageBitmap(blob0)}):createImageBitmap(blob0)).then(function(im){
+      var c=document.createElement('canvas');c.width=W;c.height=H;var x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,0,0,W,H);if(im.close)im.close();
+      if(k<.95)accentuer(x,W,H,.32);
+      return new Promise(function(ok){c.toBlob(ok,'image/jpeg',.94)});
+    });
   }).then(function(bl){
     if(!bl)throw 0;
-    return fetch('/admin/api/collections/'+cid+'/couverture?n='+s.n+'&q='+s.q+'&r=2',{method:'PUT',body:bl,credentials:'same-origin'}).then(function(r){return r.json()});
+    return fetch('/admin/api/collections/'+cid+'/couverture?n='+s.n+'&q='+s.q+'&r=3',{method:'PUT',body:bl,credentials:'same-origin'}).then(function(r){return r.json()});
   }).then(function(r){if(r&&r.couvHd&&CID===cid){ADM.couvHd=r.couvHd;majCouv();var b=$('adm-couv'),u=urlCouvHd(couvAdm());if(b&&u){b.style.backgroundImage='url('+u+'),url('+SRC(couvAdm())+')';b.style.backgroundPosition=ADM.couvPos+','+ADM.couvPos}}}).catch(function(){}).then(function(){couvEnCours=null});
 }
 // Image d'aperçu des liens partagés (1200 × 630) : la couverture recadrée, floutée pour une séance avant livraison
