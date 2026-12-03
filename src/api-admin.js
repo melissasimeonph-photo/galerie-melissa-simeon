@@ -267,7 +267,7 @@ export async function routerAdmin(env, req, url, ctx) {
 
   if (m === 'PUT' && action === 'partage') {
     await env.PHOTOS.put(`c/${c.id}/partage.jpg`, req.body, { httpMetadata: { contentType: 'image/jpeg' } });
-    g.partage = { n: parseInt(url.searchParams.get('n')) || 0, flou: url.searchParams.get('flou') === '1', pos: String(url.searchParams.get('pos') || '').slice(0, 20), v: Date.now() };
+    g.partage = { n: parseInt(url.searchParams.get('n')) || 0, flou: url.searchParams.get('flou') === '1', pos: String(url.searchParams.get('pos') || '').slice(0, 20), w: parseInt(url.searchParams.get('w')) || 1200, h: parseInt(url.searchParams.get('h')) || 630, r: parseInt(url.searchParams.get('r')) || 1, v: Date.now() };
     await enregistrerReglages(env, c);
     return json({ ok: true, partage: g.partage });
   }

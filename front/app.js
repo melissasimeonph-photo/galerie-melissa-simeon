@@ -1689,26 +1689,38 @@ function sourcePartage(){
   if(SEANCE&&!flou){var prete=function(p){return p&&estAlbum(p.id)&&(VARS[p.id]||{}).web};if(!prete(parId(n))){var f=TOUTES.filter(prete)[0];if(!f)return null;n=f.n}}
   return {n:n,flou:flou,pos:String(ADM.couvPos||'50% 50%')};
 }
-function partageAJour(){var s=sourcePartage(),h=ADM.partage;return !s||(h&&+h.n===+s.n&&!!h.flou===s.flou&&h.pos===s.pos)}
+function partageAJour(){var s=sourcePartage(),h=ADM.partage;return !s||(h&&+h.n===+s.n&&!!h.flou===s.flou&&h.pos===s.pos&&h.r===2)}
 function genererPartage(force){
   var s=sourcePartage();if(!s||(!force&&partageAJour()))return Promise.resolve();
   var cid=CID,cle=cid+'/'+s.n+'/'+s.flou+'/'+s.pos;if(partageEnCours===cle)return Promise.resolve();partageEnCours=cle;
-  var W=1200,H=630,c=document.createElement('canvas');c.width=W;c.height=H;var x=c.getContext('2d');
-  return new Promise(function(ok){var im=new Image();im.onload=function(){ok(im)};im.onerror=function(){ok(null)};im.src=s.flou?SRC(s.n,'web'):'/admin/api/img/'+cid+'/'+s.n+'/web'}).then(function(im){
-    if(!im)throw 0;
-    var pos=s.pos.split(' ').map(function(v){return (parseFloat(v)||50)/100});
-    var k=Math.max(W/im.naturalWidth,H/im.naturalHeight),dw=im.naturalWidth*k,dh=im.naturalHeight*k,ix=(W-dw)*pos[0],iy=(H-dh)*(pos[1]===undefined?.5:pos[1]);
+  // 1800 × 945 (même format 1,91:1), net sur les écrans Retina ; poids gardé sous 290 Ko pour WhatsApp
+  var W=1800,H=945,c=document.createElement('canvas');c.width=W;c.height=H;var x=c.getContext('2d');
+  var a=VARS[s.n]||{},q=s.flou?'web':a.hd?'hd':'web';
+  return fetch(s.flou?SRC(s.n,'web'):'/admin/api/img/'+cid+'/'+s.n+'/'+q,{credentials:'same-origin'}).then(function(r){if(!r.ok)throw 0;return r.blob()}).then(function(b){
+    return createImageBitmap(b).then(function(bmp){
+      var pos=s.pos.split(' ').map(function(v){return (parseFloat(v)||50)/100});
+      var k=Math.max(W/bmp.width,H/bmp.height),sw=W/k,sh=H/k,sx=(bmp.width-sw)*pos[0],sy=(bmp.height-sh)*(pos[1]===undefined?.5:pos[1]);
+      if(bmp.close)bmp.close();
+      // Recadrage + réduction en une seule passe de haute qualité
+      return createImageBitmap(b,Math.round(sx),Math.round(sy),Math.round(sw),Math.round(sh),{resizeWidth:W,resizeHeight:H,resizeQuality:'high'}).then(function(im){return {im:im,ix:0,iy:0,dw:W,dh:H,net:k<.95}});
+    });
+  }).then(function(o){
+    var im=o.im,ix=o.ix,iy=o.iy,dw=o.dw,dh=o.dh;
     x.fillStyle='#2A2117';x.fillRect(0,0,W,H);x.imageSmoothingQuality='high';
     if(s.flou){
       var t=document.createElement('canvas'),tw=Math.round(W/22),th=Math.round(H/22);t.width=tw;t.height=th;
       var tx=t.getContext('2d');tx.imageSmoothingQuality='high';tx.drawImage(im,ix/22,iy/22,dw/22,dh/22);
       var m=document.createElement('canvas');m.width=tw*4;m.height=th*4;var mx=m.getContext('2d');mx.imageSmoothingQuality='high';mx.drawImage(t,0,0,m.width,m.height);
       x.drawImage(m,-20,-20,W+40,H+40);
-    } else x.drawImage(im,ix,iy,dw,dh);
-    return new Promise(function(ok){c.toBlob(ok,'image/jpeg',.85)});
+    } else {x.drawImage(im,ix,iy,dw,dh);if(o.net)accentuer(x,W,H,.28)}
+    if(im.close)im.close();
+    // Qualité la plus haute possible sous 290 Ko (au-delà, WhatsApp n'affiche pas l'image)
+    var qs=[.92,.88,.84,.8,.75,.7];
+    function essai(i){return new Promise(function(ok){c.toBlob(ok,'image/jpeg',qs[i])}).then(function(bl){return bl&&bl.size>290000&&i<qs.length-1?essai(i+1):bl})}
+    return essai(0);
   }).then(function(bl){
     if(!bl)throw 0;
-    return fetch('/admin/api/collections/'+cid+'/partage?n='+s.n+'&flou='+(s.flou?1:0)+'&pos='+encodeURIComponent(s.pos),{method:'PUT',body:bl,credentials:'same-origin'}).then(function(r){return r.json()});
+    return fetch('/admin/api/collections/'+cid+'/partage?n='+s.n+'&flou='+(s.flou?1:0)+'&pos='+encodeURIComponent(s.pos)+'&w='+W+'&h='+H+'&r=2',{method:'PUT',body:bl,credentials:'same-origin'}).then(function(r){return r.json()});
   }).then(function(r){if(r&&r.partage&&CID===cid)ADM.partage=r.partage}).catch(function(){}).then(function(){partageEnCours=null});
 }
 function genererMur(){

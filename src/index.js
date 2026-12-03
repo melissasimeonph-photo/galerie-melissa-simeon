@@ -38,7 +38,7 @@ async function pageClient(env, req, url, slug) {
   const image = g.partage ? `${url.origin}/img/${c.slug}/partage?v=${g.partage.v}` : g.banniere ? `${url.origin}/img/${c.slug}/${c.type === 'seance' && g.phase !== 'livraison' ? 'email-flou' : 'email'}?v=${g.banniere}` : '';
   const meta = [
     ['og:type', 'website'], ['og:site_name', 'Mélissa Siméon · Photographe'], ['og:locale', 'fr_FR'], ['og:title', titre], ['og:description', descr], ['og:url', lien],
-    ...(image ? [['og:image', image], ['og:image:secure_url', image], ['og:image:type', 'image/jpeg'], ...(g.partage ? [['og:image:width', '1200'], ['og:image:height', '630']] : []), ['og:image:alt', titre]] : []),
+    ...(image ? [['og:image', image], ['og:image:secure_url', image], ['og:image:type', 'image/jpeg'], ...(g.partage ? [['og:image:width', String(g.partage.w || 1200)], ['og:image:height', String(g.partage.h || 630)]] : []), ['og:image:alt', titre]] : []),
   ].map(([k, v]) => `<meta property="${k}" content="${esc(v)}">`).join('\n') +
     `\n<meta name="description" content="${esc(descr)}">\n<meta name="twitter:card" content="${image ? 'summary_large_image' : 'summary'}">\n<meta name="twitter:title" content="${esc(titre)}">\n<meta name="twitter:description" content="${esc(descr)}">` +
     (image ? `\n<meta name="twitter:image" content="${esc(image)}">` : '') + '\n';
