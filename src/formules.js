@@ -15,7 +15,7 @@ export const FORMULES_MARIAGE = [
     lignes: ['8 h de présence', 'Des préparatifs à l’ouverture du bal', 'Séance couple de 30 à 45 min'],
   },
   {
-    id: 'prestige', nom: 'Prestige', moment: 'Journée complète', prix: '2 300 €',
+    id: 'prestige', nom: 'Prestige', moment: 'Journée complète', prix: '2 500 €',
     lignes: ['11 h de présence', 'Des préparatifs des deux mariés à la soirée', 'Séance couple d’1 h et album photo inclus'],
   },
 ];
