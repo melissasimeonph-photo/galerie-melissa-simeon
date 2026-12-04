@@ -332,7 +332,7 @@ function photosVue(){
   return PHOTOS.filter(function(p){return ids.indexOf(p.dossier)>-1});
 }
 function rendre(surPlace){
-  if(['tout','fav','album'].indexOf(etat.vue)<0){var dv=dossierPar(etat.vue);if(!dv||!dv.n)etat.vue='tout'}
+  if(['tout','fav','album'].indexOf(etat.vue)<0){var dv=dossierPar(etat.vue);if(!dv||!(dv.nt||dv.n))etat.vue='tout'}
   if(LIVRE()&&etat.vue==='album')etat.vue='tout';
   if(SEANCE)majBandeau();
   $('meta-nb').textContent=SEANCE?(SELP()?(etat.verrou?photosClient().length+' photos sélectionnées':PHOTOS.length+' photos à découvrir'):PHOTOS.length+' photos retouchées'):(function(n){return PHOTOS.length+' photos'+(n>1?' · '+n+' catégories':'')})(DOSSIERS.filter(function(d){return d.n}).length);
