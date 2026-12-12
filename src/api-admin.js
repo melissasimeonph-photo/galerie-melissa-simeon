@@ -238,6 +238,13 @@ export async function routerAdmin(env, req, url, ctx) {
       return t ? json({ id: t.id, nom: t.nom }) : erreur('Aucune photo de la sélection ne porte ce nom.', 404);
     }
     const dossier = g.dossiers.some((d) => d.id === b.dossier) ? b.dossier : g.dossiers[0]?.id;
+    // Doublon : une photo du même nom existe déjà dans cette catégorie
+    const deja = await env.DB.prepare('SELECT id, nom, variantes FROM photos WHERE collection_id=? AND dossier=? AND lower(nom)=lower(?)').bind(c.id, dossier, nom).first();
+    if (deja) {
+      const v = JSON.parse(deja.variantes || '{}');
+      if (v.mini && v.web) return json({ erreur: 'Cette photo est déjà dans la catégorie.', doublon: true, id: deja.id }, 409);
+      return json({ id: deja.id, nom: deja.nom, reprise: true }); // envoi précédent interrompu : on le termine
+    }
     const max = await env.DB.prepare('SELECT COALESCE(MAX(ordre),0) m FROM photos WHERE collection_id=? AND dossier=?').bind(c.id, dossier).first();
     const r = await env.DB.prepare('INSERT INTO photos (collection_id, dossier, nom, w, h, ordre, cree_le) VALUES (?,?,?,?,?,?,?)')
       .bind(c.id, dossier, nom, +b.w || null, +b.h || null, (max?.m || 0) + 1, Date.now()).run();

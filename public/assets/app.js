@@ -1628,12 +1628,18 @@ function fenetreAjout(d,initiaux){
   var choisis=[],envoiEnCours=false;
   function majChoix(){
     var tot=choisis.reduce(function(s,f){return s+f.size},0)/1e6;
-    $('liste-fichiers').textContent=choisis.length?choisis.length+' photo'+(choisis.length>1?'s':'')+' · '+fmtPoids(tot)+' à envoyer':'Aucune photo JPEG reconnue.';
+    var ig=ignores.length?ignores.length+' photo'+(ignores.length>1?'s':'')+' déjà présente'+(ignores.length>1?'s':'')+' dans « '+d.nom+' » '+(ignores.length>1?'ont été ignorées':'a été ignorée')+'.':'';
+    $('liste-fichiers').innerHTML=(choisis.length?esc(choisis.length+' nouvelle'+(choisis.length>1?'s':'')+' photo'+(choisis.length>1?'s':'')+' · '+fmtPoids(tot)+' à envoyer'):ignores.length?'<b>Aucune nouvelle photo</b> : toutes sont déjà dans cette catégorie.':'Aucune photo JPEG reconnue.')+(ig&&choisis.length?'<br><span class="ignores" title="'+esc(ignores.join(', '))+'">'+esc(ig)+'</span>':'');
     $('envoi').disabled=!choisis.length;
     grilleVignettes($('vignettes'),choisis,function(i){if(envoiEnCours)return;choisis.splice(i,1);majChoix()});
   }
+  var ignores=[];
   function surFichiers(fs){
-    choisis=fs.filter(function(f){return /\.jpe?g$/i.test(f.name)||f.type==='image/jpeg'});
+    // Pas de doublon : on écarte les photos déjà présentes dans cette catégorie (même nom de fichier) et celles choisies deux fois
+    var deja={};TOUTES.forEach(function(p){if(p.dossier===d.id)deja[String(p.nom).toLowerCase()]=1});
+    var vus={};ignores=[];
+    choisis=fs.filter(function(f){return /\.jpe?g$/i.test(f.name)||f.type==='image/jpeg'}).filter(function(f){
+      var k=f.name.toLowerCase();if(deja[k]||vus[k]){ignores.push(f.name);return false}vus[k]=1;return true});
     majChoix();
   }
   lierDepot($('depot'),$('fichiers'),surFichiers);
