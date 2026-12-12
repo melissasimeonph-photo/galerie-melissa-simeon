@@ -1350,7 +1350,7 @@ function supprimerSet(id){
       ss.forEach(function(x){delete x.parent});
       DOSSIERS.splice(DOSSIERS.findIndex(function(x){return x.id===id}),1);
       return sauverAdm(true);
-    }).then(function(){fermerFenetre();toast('Catégorie supprimée.');return recharger()}).catch(function(e){toast(e.message)});
+    }).then(function(){fermerFenetre();toast('Catégorie supprimée.');return recharger()}).catch(function(e){b.disabled=false;b.textContent='Supprimer';toast('Suppression interrompue : '+(e&&e.message||'erreur')+'. Réessayez.');recharger()});
   };
 }
 
@@ -1386,7 +1386,7 @@ function rendreSetMainBase(){
     '<div class="sel-adm" id="sel-adm" hidden><span id="sel-adm-n"></span><button class="lienbtn" id="sel-adm-tout">Tout sélectionner</button><button class="lienbtn" id="sel-adm-annuler">Annuler</button><button class="btn clair" id="sel-adm-deplacer" aria-haspopup="menu">'+I.deplacer+'Déplacer vers</button><button class="btn danger" id="sel-adm-suppr">'+I.corbeille+'Supprimer</button></div>'+
     (photos.length?'<div class="grille-adm g-'+ADM.grille+(ADM.fichiers?'':' sans-noms')+(SELADM.size?' mode-sel':'')+'">'+photos.map(function(p){
       var coche=SELADM.has(p.id);
-      return '<figure class="cell'+(coche?' coche':'')+'" data-pid="'+p.id+'"><div class="cadre"><button class="cell-case" data-case="'+p.id+'" role="checkbox" aria-checked="'+coche+'" title="Sélectionner" aria-label="Sélectionner '+esc(p.nom)+'">'+I.check+'</button><img loading="lazy" decoding="async" src="'+SRC(p.n,'mini')+'" alt=""><span class="cell-outils"><button class="cell-btn" data-couv="'+p.id+'" title="Utiliser comme couverture" aria-label="Utiliser comme couverture">'+I.image+'</button><button class="cell-btn" data-suppr="'+p.id+'" title="Supprimer la photo" aria-label="Supprimer la photo">'+I.corbeille+'</button></span></div>'+
+      return '<figure class="cell'+(coche?' coche':'')+'" data-pid="'+p.id+'"><div class="cadre"><button class="cell-case" data-case="'+p.id+'" role="checkbox" aria-checked="'+coche+'" title="Sélectionner" aria-label="Sélectionner '+esc(p.nom)+'">'+I.check+'</button>'+((VARS[p.id]||{}).mini?'<img loading="lazy" decoding="async" src="'+SRC(p.n,'mini')+'" alt="">':'<span class="cell-incomplet">'+I.historique+'<b>Envoi interrompu</b>Réimportez cette photo pour la terminer, ou supprimez-la.</span>')+'<span class="cell-outils"><button class="cell-btn" data-couv="'+p.id+'" title="Utiliser comme couverture" aria-label="Utiliser comme couverture">'+I.image+'</button><button class="cell-btn" data-suppr="'+p.id+'" title="Supprimer la photo" aria-label="Supprimer la photo">'+I.corbeille+'</button></span></div>'+
         ((fav[p.id]||estAlbum(p.id))?'<div class="etats">'+(fav[p.id]?'<span title="Favori du client">'+I.coeurPlein+'</span>':'')+(estAlbum(p.id)?'<span class="al" title="'+TXT.dans+'">'+I.albumPlein+'</span>':'')+'</div>':'')+
         '<figcaption title="'+esc(p.nom)+'">'+esc(p.nom)+'</figcaption></figure>';
     }).join('')+'</div>':'<div class="vide"><h3>Catégorie vide</h3><span>Ajoutez des photos pour qu’elle apparaisse dans la galerie de vos clients.</span></div>');
@@ -1636,7 +1636,8 @@ function fenetreAjout(d,initiaux){
   var ignores=[];
   function surFichiers(fs){
     // Pas de doublon : on écarte les photos déjà présentes dans cette catégorie (même nom de fichier) et celles choisies deux fois
-    var deja={};TOUTES.forEach(function(p){if(p.dossier===d.id)deja[String(p.nom).toLowerCase()]=1});
+    // (une photo dont l'envoi s'est interrompu ne compte pas : la réimporter la termine)
+    var deja={};TOUTES.forEach(function(p){if(p.dossier===d.id&&p.variantes&&p.variantes.mini)deja[String(p.nom).toLowerCase()]=1});
     var vus={};ignores=[];
     choisis=fs.filter(function(f){return /\.jpe?g$/i.test(f.name)||f.type==='image/jpeg'}).filter(function(f){
       var k=f.name.toLowerCase();if(deja[k]||vus[k]){ignores.push(f.name);return false}vus[k]=1;return true});

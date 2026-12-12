@@ -153,7 +153,9 @@ export async function routerAdmin(env, req, url, ctx) {
       return json({ ok: true });
     }
     if (m === 'DELETE') {
-      await env.PHOTOS.delete(Object.keys(vars).map((v) => cleR2(ph.collection_id, ph.id, v)));
+      // Photo dont l'envoi n'a jamais abouti : aucun fichier à effacer (R2 refuse une liste vide)
+      const cles = Object.keys(vars).map((v) => cleR2(ph.collection_id, ph.id, v));
+      if (cles.length) await env.PHOTOS.delete(cles);
       await env.DB.prepare('DELETE FROM photos WHERE id=?').bind(ph.id).run();
       const e = await etatDe(env, ph.collection_id);
       if (e.album.includes(ph.id)) { e.album = e.album.filter((x) => x !== ph.id); delete e.notes[ph.id]; await enregistrerEtat(env, ph.collection_id, e); }
