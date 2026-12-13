@@ -228,6 +228,18 @@ export async function routerClient(env, req, url, ctx) {
     await enregistrerEtat(env, c.id, etat);
     return json({ ok: true, etat });
   }
+  // Clic droit ou appui long sur une photo : enregistrement probable de la version web
+  if (action === 'enregistrement' && req.method === 'POST') {
+    const pid = parseInt(b.photo);
+    const ph = pid && (await env.DB.prepare('SELECT id FROM photos WHERE collection_id=? AND id=?').bind(c.id, pid).first());
+    if (!ph) return erreur('Photo inconnue.', 404);
+    const deja = await env.DB.prepare("SELECT 1 FROM telechargements WHERE collection_id=? AND email=? AND photo_id=? AND portee='enregistrement' AND ts>?").bind(c.id, s.e, pid, Date.now() - 864e5).first();
+    if (!deja) {
+      await env.DB.prepare("INSERT INTO telechargements (collection_id, email, role, photo_id, portee, qualite, nb, ts) VALUES (?,?,?,?, 'enregistrement', 'web', 1, ?)").bind(c.id, s.e, s.r, pid, Date.now()).run();
+      await journaliser(env, c.id, qui(s), 'a probablement enregistré une photo (appui long ou clic droit)');
+    }
+    return json({ ok: true });
+  }
   if (action === 'partage') { await journaliser(env, c.id, qui(s), 'a partagé ' + (b.photo ? 'une photo' : 'la galerie')); return json({ ok: true }); }
   return erreur('Action inconnue.', 404);
 }

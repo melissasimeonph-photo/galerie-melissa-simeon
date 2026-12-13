@@ -525,6 +525,24 @@ $('v-fav').onclick=function(){basculer('fav',etat.courante[etat.idx].id)};
 $('v-album').onclick=function(){basculer('album',etat.courante[etat.idx].id)};
 $('v-note').onclick=function(){fenetreNote(etat.courante[etat.idx].id)};
 document.addEventListener('contextmenu',function(e){if(MODE==='client'&&SELP()&&e.target.tagName==='IMG')e.preventDefault()});
+/* Enregistrement probable d'une photo (clic droit ou appui long sur l'image) : noté dans l'activité, une fois par photo et par visite */
+var ENREG={};
+function photoSousDoigt(t){
+  if(!t||t.tagName!=='IMG')return null;
+  if(t.id==='v-ph'){var p=etat.courante[etat.idx];return p&&p.id}
+  var tu=t.closest&&t.closest('.tuile');if(tu&&tu.dataset.i!==undefined){var q=etat.courante[+tu.dataset.i];return q&&q.id}
+  return null;
+}
+function noterEnregistrement(t){
+  if(MODE!=='client'||APERCU||SELP())return;var pid=photoSousDoigt(t);if(!pid||ENREG[pid])return;ENREG[pid]=1;
+  api('enregistrement',{method:'POST',body:{photo:pid}}).catch(function(){});
+}
+document.addEventListener('contextmenu',function(e){if(!e.defaultPrevented)noterEnregistrement(e.target)});
+(function(){var minuterie=null,x0=0,y0=0;
+  document.addEventListener('touchstart',function(e){if(e.touches.length!==1||e.target.tagName!=='IMG')return;var t=e.target;x0=e.touches[0].clientX;y0=e.touches[0].clientY;clearTimeout(minuterie);minuterie=setTimeout(function(){noterEnregistrement(t)},650)},{passive:true});
+  document.addEventListener('touchmove',function(e){if(minuterie&&(Math.abs(e.touches[0].clientX-x0)>10||Math.abs(e.touches[0].clientY-y0)>10)){clearTimeout(minuterie);minuterie=null}},{passive:true});
+  document.addEventListener('touchend',function(){clearTimeout(minuterie);minuterie=null},{passive:true});
+})();
 /* ---------- Séance en sélection : protection contre les captures d'écran ----------
    Un site ne peut pas bloquer la capture au niveau du téléphone comme une application.
    On masque donc les photos dès qu'une capture est probable : raccourcis clavier (Mac, Windows),
@@ -1977,7 +1995,7 @@ function rendreActivite(){
 
   /* 6. Détail des téléchargements : qui a téléchargé quoi */
   function quoiDl(x){
-    if(x.portee==='photo'||x.photo_id){var ph=parId(x.photo_id);return {img:ph?SRC(ph.n,'mini'):'',txt:ph?esc(ph.nom):'Photo supprimée'}}
+    if(x.portee==='photo'||x.photo_id){var ph=parId(x.photo_id);return {img:ph?SRC(ph.n,'mini'):'',txt:(ph?esc(ph.nom):'Photo supprimée')+(x.portee==='enregistrement'?'<br><small class="note">Appui long ou clic droit sur la photo</small>':'')}}
     var t=x.portee==='tout'?'Galerie complète':x.portee==='fav'?'Ses favoris':x.portee==='album'?(SEANCE?'Sa sélection':'Sa sélection album'):'Catégorie « '+esc(nomDossier(x.portee)||x.portee)+' »';
     return {img:'',txt:'<b>'+t+'</b> · '+x.nb+' photo'+(x.nb>1?'s':'')+' (ZIP)'};
   }
@@ -1991,7 +2009,7 @@ function rendreActivite(){
     return l.map(function(x){var q=quoiDl(x),r=x.role||roleDe[x.email];
       return '<tr><td>'+esc(x.email||'—')+'<br><small class="note">'+(EVT()?'':r==='couple'?'Couple':r==='invite'?'Invité':'')+'</small></td>'+
         '<td><div class="dl-quoi">'+(q.img?'<img loading="lazy" src="'+q.img+'" alt="">':'<span class="dl-zip">'+I.dl+'</span>')+'<span>'+q.txt+'</span></div></td>'+
-        '<td><span class="etat '+(x.qualite==='hd'?'ok':'cours')+'">'+(x.qualite==='hd'?'HD':'Web')+'</span></td>'+
+        '<td><span class="etat '+(x.qualite==='hd'?'ok':'cours')+'"'+(x.portee==='enregistrement'?' title="Enregistrement probable depuis la page (version web)"':'')+'>'+(x.portee==='enregistrement'?'Enregistrée':x.qualite==='hd'?'HD':'Web')+'</span></td>'+
         '<td>'+dateHeure(x.ts)+'</td></tr>'}).join('');
   }
   var blocDl='<div class="bloc" id="act-dl" style="grid-column:1/-1"><div class="bloc-tete"><h2>Téléchargements</h2>'+
